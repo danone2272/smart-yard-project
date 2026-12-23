@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% from "_review.html" import review, review_form, login_hint with context %}{% block title %}Заявка № {{ '%04d' % r.id }}{% endblock %}
+{% block content %}
+<h1>Заявка № {{ '%04d' % r.id }}</h1>
+<p class="sub"><a href="{{ url_for('requests.index') }}">Заявки</a> / № {{ '%04d' % r.id }} / {{ r.cat }}</p>
+<div class="two d">
+  <div class="card"><span class="tag {{ r.status }}">{{ STATUS[r.status] }}</span> <span class="tag high">{{ PRIORITY[r.prio] }} приоритет</span>{% if r.overdue %} <span class="tag high">⏰ Просрочена</span>{% endif %}
+    <h2>{{ r.title }}</h2><small class="mut">ул. {{ r.addr }} · {{ r.cat }}</small>
+    <div class="photo" style="background-image:url({{ url_for('static', filename='img/pothole.jpg') }})"></div>
+    <h4>Описание от жителя</h4><p class="mut">{{ r.text }}</p><hr><h4>История обращения</h4>
+    {% for t, e in r.history %}<p><small><b class="mut">{{ t }}</b> &nbsp; {{ e }}</small></p>{% endfor %}</div>
+  <div>
+    <div class="card"><h3 class="h">Детали заявки</h3>
+      <dl><dt>Номер обращения</dt><dd>№ {{ '%04d' % r.id }}</dd><dt>Создана</dt><dd>{{ r.created }}</dd>
+      <dt>Срок выполнения</dt><dd>{{ r.due }}</dd>{% if forecast %}<dt>🤖 Ожидаемый срок</dt><dd><small>{{ forecast }}</small></dd>{% endif %}<dt>Автор</dt><dd>{{ r.author }}</dd></dl>
+      {% if session.admin %}<form method="post" action="{{ url_for('admin.set_status', rid=r.id) }}" class="sform">
+        <select name="status">{% for k, v in STATUS.items() %}<option value="{{ k }}" {{ 'selected' if k == r.status }}>{{ v }}</option>{% endfor %}</select>
+        <button class="btn dark">Изменить статус</button></form>
+      <a class="lnk" href="{{ url_for('admin.edit', rid=r.id) }}">Редактировать ↗</a>
+      {% else %}<a class="btn dark wide" href="{{ url_for('admin.login', next=request.path) }}">Войти, чтобы изменить</a>{% endif %}</div>
+    <div class="card"><h3 class="h">Ответственный</h3>
+      {% if r.master %}<b>{{ r.master }}</b><br><small class="mut">{{ m[0] if m }}</small>
+      <div class="row"><small>{{ m[1] if m }}</small></div>
+      {% if chat_ready %}<p><span class="tag done">Мастер принял вызов</span></p>
+        {% if can_chat %}<a class="btn dark wide" href="{{ url_for('chat.room', rid=r.id) }}">💬 Чат с мастером</a>
+        {% elif current_user and current_user.role == 'resident' %}<small class="mut">Чат доступен жителю, подавшему заявку.</small>{% endif %}
+      {% else %}<p><small class="mut">💬 Чат откроется, когда мастер примет вызов.</small></p>{% endif %}
+      {% else %}<span class="mut">Не назначен</span>{% endif %}</div>
+    <div class="card soft"><b>Следующий шаг</b><p><small>Мастер осмотрит участок и уточнит объём работ. Все обновления — в истории обращения.</small></p></div>
+  </div></div>
+{% if ai_rec %}<div class="card"><h3 class="h">🤖 Рекомендация ИИ-диспетчера</h3>
+  <p class="mut"><small>Мастер подобран по специальности, рейтингу, нагрузке, доступности и отзывам{% if r.prio == 'high' %} (приоритет высокий — важнее, чтобы мастер был свободен){% endif %}. Это подсказка: решение за вами.</small></p>
+  {% if ai_rec.no_match %}<p class="err"><small>В базе нет мастера нужной или смежной специальности — рекомендация ориентировочная.</small></p>{% endif %}
+  <table><tr><th>Мастер</th><th>Балл</th><th>Специальность</th><th>Нагрузка</th><th>Статус</th><th></th></tr>
+  {% for c in ai_rec.cands %}<tr><td><b>{{ c.name }}</b></td><td>{{ '%.2f' % c.score }}</td><td>{{ c.specialty }}{% if c.match == 1 %} ✓{% elif c.match == 0.5 %} (смежная){% endif %}</td><td>{{ c.load }} акт.</td><td>{{ c.status }}</td>
+    <td><form method="post" action="{{ url_for('admin.assign', rid=r.id) }}"><input type="hidden" name="master" value="{{ c.name }}"><button class="btn {{ 'dark' if loop.first else 'soft-btn' }}">Назначить</button></form></td></tr>{% endfor %}</table></div>{% endif %}
+{% if visits %}<div class="card"><h3 class="h">📅 Визит мастера</h3>
+  {% for v in visits %}<div class="thread"><div><b>{{ v.when }}</b>{% if v.note %}<br><small class="mut">{{ v.note }}</small>{% endif %}</div>
+    <div>{% if v.status == 'confirmed' %}<span class="tag done">Подтверждён</span> <a class="lnk" href="{{ url_for('visits.ics', vid=v.id) }}">📅 В календарь</a>{% elif v.status == 'declined' %}<span class="tag high">Отклонён</span>
+      {% elif can_confirm %}<form method="post" action="{{ url_for('visits.respond', vid=v.id, rid=r.id) }}" style="display:flex;gap:6px">
+        <button name="action" value="accept" class="btn dark">Подтвердить</button><button name="action" value="decline" class="btn soft-btn">Отклонить</button></form>
+      {% else %}<span class="tag new">Ждёт подтверждения</span>{% endif %}</div></div>{% endfor %}</div>{% endif %}
+{% if r.photo %}<div class="card"><h3 class="h">Фото к заявке</h3><img class="reqphoto" src="{{ url_for('requests.photo', name=r.photo) }}" alt="Фото проблемы"></div>{% endif %}
+{% if own_edit %}<div class="card"><h3 class="h">Ваша заявка</h3><p class="mut"><small>Пока мастер не назначен, заявку можно изменить или отозвать.</small></p>
+  <div class="acts" style="gap:8px;flex-wrap:wrap"><a class="btn soft-btn" href="{{ url_for('requests.edit_own', rid=r.id) }}">✎ Редактировать</a>
+    <form method="post" action="{{ url_for('requests.withdraw', rid=r.id) }}" onsubmit="return confirm('Отозвать заявку? Это действие нельзя отменить.')"><button class="btn soft-btn danger">Отозвать заявку</button></form></div></div>{% endif %}
+{% if reports %}
+<div class="card"><h3 class="h">Отчёты мастера о проделанной работе ({{ reports|length }})</h3>
+  {% for w in reports %}<div class="reportbox"><div class="row"><b>Отчёт №{{ w.id }} · {{ w.master }}</b><small class="mut">{{ w.created }}</small></div>
+    <p>{{ w.what }}</p><small class="mut">{{ w.result_name }} · {{ w.hours }} ч{% if w.materials %} · материалы: {{ w.materials }}{% endif %}</small></div>{% endfor %}</div>
+{% endif %}
+{% if review_open %}
+<div class="card"><h3 class="h">Отзывы о проделанной работе ({{ reviews|length }})</h3>
+  {% for v in reviews %}{{ review(v, request.path) }}{% else %}<p class="mut">Отзывов о работе пока нет.</p>{% endfor %}
+  <hr>{% if can_review %}{{ review_form(url_for('reviews.for_request', rid=r.id), 'Оцените работу мастера: ' ~ r.master) }}
+  {% elif current_user %}<p class="mut">Вы уже оставили отзыв по этой заявке.</p>{% else %}{{ login_hint() }}{% endif %}</div>
+{% endif %}
+{% endblock %}

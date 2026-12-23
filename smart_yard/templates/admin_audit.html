@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Журнал действий{% endblock %}
+{% block content %}
+<h1>Журнал действий администратора</h1><p class="sub">Кто и что менял в системе (последние {{ items|length }} записей). Пароли в журнал не попадают.</p>
+<div class="card"><table><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Подробности</th></tr>
+  {% for a in items %}<tr><td class="mut">{{ a.when }}</td><td>{{ a.actor }}</td><td><b>{{ a.action }}</b></td><td>{{ a.details or '—' }}</td></tr>
+  {% else %}<tr><td colspan="4" class="mut">Записей пока нет.</td></tr>{% endfor %}</table></div>
+{% endblock %}

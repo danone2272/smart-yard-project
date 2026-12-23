@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Отчёт о работе{% endblock %}
+{% block content %}
+<h1>Отчёт о проделанной работе</h1>
+<p class="sub"><a href="{{ url_for('cabinet.index') }}">← Кабинет мастера</a> / заявка № {{ '%04d' % r.id }}</p>
+<div class="card formcard">
+  <p><b>{{ r.title }}</b><br><small class="mut">{{ r.addr }} · {{ r.cat }}</small></p>
+  <form method="post" novalidate>
+    <label>Что сделано<textarea name="what" rows="5" maxlength="2000" placeholder="Опишите выполненные работы">{{ f.get('what', '') }}</textarea>{% if errs.what %}<small class="err">{{ errs.what }}</small>{% endif %}</label>
+    <label>Затрачено часов<input name="hours" value="{{ f.get('hours', '') }}" inputmode="decimal" placeholder="например, 2,5">{% if errs.hours %}<small class="err">{{ errs.hours }}</small>{% endif %}</label>
+    <label>Использованные материалы (необязательно)<input name="materials" value="{{ f.get('materials', '') }}" maxlength="500">{% if errs.materials %}<small class="err">{{ errs.materials }}</small>{% endif %}</label>
+    <label>Результат<select name="result"><option value="" disabled {{ 'selected' if not f.get('result') }}>Выберите результат</option>
+      {% for k, v in RESULTS.items() %}<option value="{{ k }}" {{ 'selected' if f.get('result') == k }}>{{ v }}</option>{% endfor %}</select>{% if errs.result %}<small class="err">{{ errs.result }}</small>{% endif %}</label>
+    <button class="btn dark">Отправить отчёт</button>
+  </form>
+</div>
+{% endblock %}

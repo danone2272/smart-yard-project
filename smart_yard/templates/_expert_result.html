@@ -1,0 +1,38 @@
+{# Результат экспертной оценки: рейтинг, график, рекомендации, объяснение. Данные — res (из БД). #}
+<div class="report"><b>📋 Заключение</b><p style="margin:8px 0 0">{{ res.conclusion }}</p>
+  {% for w in res.warnings %}<p class="err" style="margin:6px 0 0">⚠ {{ w }}</p>{% endfor %}</div>
+<div class="stats">
+  <div class="card"><small>Заявок оценено</small><h3>{{ res['items']|length }}</h3><small>активные заявки</small></div>
+  <div class="card"><small>Согласованность экспертов</small><h3>W = {{ '%.2f'|format(res.kendall_w) }}</h3>
+    <small class="{{ 'ok' if res.kendall_w >= 0.7 else 'mut' }}">{{ 'высокая' if res.kendall_w >= 0.7 else 'средняя' if res.kendall_w >= 0.5 else 'низкая' }}</small></div>
+  <div class="card"><small>CR матрицы критериев</small><h3>{{ '%.3f'|format(res.agg_cr) }}</h3><small class="{{ 'ok' if res.agg_cr <= 0.1 else 'err' }}">{{ 'согласована' if res.agg_cr <= 0.1 else 'несогласована' }}</small></div>
+  <div class="card"><small>Расчёт</small><h3 style="font-size:18px">{{ res.created_at }}</h3><small class="mut">запись №{{ res.id }}</small></div>
+</div>
+<div class="two eq">
+  <div class="card"><h3 class="h">Веса критериев</h3>{{ graphs.weights }}</div>
+  <div class="card"><h3 class="h">Итоговые баллы заявок (по убыванию)</h3>{{ graphs.totals }}</div></div>
+<div class="card"><h3 class="h">Таблица результатов и рейтинг</h3>
+  <table><tr><th>Место</th><th>Заявка</th><th>Балл (1–10)</th><th style="width:22%">График</th><th>Приоритет по оценке</th><th>В заявке</th><th>Правила</th></tr>
+  {% for it in res['items'] %}<tr>
+    <td><b>{{ it.rank }}</b></td>
+    <td><a href="{{ url_for('requests.detail', rid=it.rid) }}"><b>№{{ '%04d' % it.rid }} {{ it.title }}</b></a><br><small class="mut">{{ it.cat }} · {{ it.addr }}</small></td>
+    <td><b>{{ '%.2f'|format(it.total) }}</b></td>
+    <td><div class="meter"><i style="width:{{ (it.total * 10)|round }}%"></i></div></td>
+    <td><span class="tag {{ {'высокий': 'high', 'средний': 'new', 'низкий': 'done'}[it.priority] }}">{{ it.priority }}</span></td>
+    <td><small>{{ PRIORITY[it.db_prio]|lower }}</small></td>
+    <td><small class="mut">{{ it.fired|map(attribute='rule_id')|unique|join(', ') or '—' }}</small></td></tr>{% endfor %}</table></div>
+<div class="card"><h3 class="h">Рекомендации по заявкам</h3>
+  {% for it in res['items'] %}<p style="margin:10px 0 2px"><b>{{ it.rank }}. №{{ '%04d' % it.rid }} {{ it.title }}</b></p>
+    {% if it.fired %}<ul class="reco">{% for f in it.fired %}<li>{{ f.advice }} <small class="mut">[{{ f.rule_id }}]</small></li>{% endfor %}</ul>
+    {% else %}<p class="mut" style="margin:2px 0">Особых рекомендаций нет — выполнять в обычном порядке.</p>{% endif %}{% endfor %}</div>
+<div class="card"><h3 class="h">Объяснение результата: критерии и сработавшие правила</h3>
+  <p class="sub">Раскройте заявку, чтобы увидеть, из чего сложился балл и почему сработали правила.</p>
+  {% for it in res['items'] %}<details class="why"><summary><b>{{ it.rank }}. №{{ '%04d' % it.rid }} {{ it.title }}</b> — {{ '%.2f'|format(it.total) }} балла, приоритет «{{ it.priority }}»</summary>
+    <table><tr><th>Критерий</th><th>Средний балл</th><th>σ экспертов</th><th>Вес</th><th>Вклад</th></tr>
+    {% for c in CRITERIA %}<tr><td>{{ c[1] }}{% if c[2] == 'cost' %} <small class="mut">(затратный: 11 − балл)</small>{% endif %}</td>
+      <td>{{ '%.2f'|format(it.mean[loop.index0]) }}</td><td>{{ '%.2f'|format(it.std[loop.index0]) }}</td>
+      <td>{{ '%.3f'|format(res.weights[loop.index0]) }}</td><td><b>{{ '%.3f'|format(it.contrib[loop.index0]) }}</b></td></tr>{% endfor %}
+    <tr><td colspan="4"><b>Итоговый балл = Σ вес × балл</b></td><td><b>{{ '%.3f'|format(it.total) }}</b></td></tr></table>
+    {% for f in it.fired %}<div class="rule"><b>[{{ f.rule_id }}] {{ f.name }}</b><br><small>{{ f.if_text }}, {{ f.then_text }}.</small><br>
+      <small class="mut">Факты: {{ f.detail }}</small><br>→ {{ f.advice }}</div>
+    {% else %}<p class="mut">Правила не сработали.</p>{% endfor %}</details>{% endfor %}</div>

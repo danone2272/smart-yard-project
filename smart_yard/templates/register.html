@@ -1,0 +1,17 @@
+{% extends "auth_base.html" %}{% block title %}Регистрация{% endblock %}{% block h %}Регистрация жителя{% endblock %}
+{% block body %}
+<form method="post" novalidate>
+  <label>Имя и фамилия<input name="full_name" value="{{ f.get('full_name', '') }}" required autofocus>
+    {% if errs.full_name %}<small class="err">{{ errs.full_name }}</small>{% endif %}</label>
+  <label>Почта<input name="email" type="email" value="{{ f.get('email', '') }}" required>
+    {% if errs.email %}<small class="err">{{ errs.email }}</small>{% endif %}</label>
+  <label>Логин<input name="login" value="{{ f.get('login', '') }}" required>
+    {% if errs.login %}<small class="err">{{ errs.login }}</small>{% endif %}</label>
+  <label>Пароль (от 8 символов, буквы и цифры)<input name="password" type="password" required>
+    {% if errs.password %}<small class="err">{{ errs.password }}</small>{% endif %}</label>
+  <label>Повторите пароль<input name="password2" type="password" required>
+    {% if errs.password2 %}<small class="err">{{ errs.password2 }}</small>{% endif %}</label>
+  <button class="btn dark wide" style="margin:0">Зарегистрироваться</button>
+</form>
+<p class="authlinks"><a href="{{ url_for('auth.login') }}">← Уже есть аккаунт? Войти</a></p>
+{% endblock %}

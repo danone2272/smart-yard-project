@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Мастера{% endblock %}
+{% block content %}
+<h1>Команда мастеров</h1><p class="sub">Нужный специалист для каждой задачи.</p>
+<div class="cards two-col">{% for m in masters %}
+  <div class="card"><h3 class="h"><a href="{{ url_for('masters.detail', mid=m.id) }}">{{ m.name }}</a></h3>
+    <small class="mut">{{ m.specialty }}</small>
+    <p class="mst {{ 'free' if m.status == 'Свободен' else 'busy' }}">● {{ m.status }}</p>
+    <p>📞 {{ m.phone }}</p>
+    <small class="mut">Выполнено: {{ m.completed }} &nbsp;|&nbsp; ⭐ {{ m.rating }} ({{ m.reviews_n }} отзыв.)</small>
+    <a class="btn soft-btn wide" href="{{ url_for('masters.detail', mid=m.id) }}">Отзывы и оценка ↗</a></div>
+{% endfor %}</div>
+{% endblock %}

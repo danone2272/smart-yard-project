@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}Чат{% endblock %}
+{% block content %}
+<h1>Чат: {{ other or 'мастер не назначен' }}</h1>
+<p class="sub"><a href="{{ url_for('requests.detail', rid=r.id) }}">Заявка № {{ '%04d' % r.id }}</a> · {{ r.title }}</p>
+{% if not opened %}
+<div class="card formcard"><p>💬 Чат откроется, когда мастер примет вызов.</p>
+  <p class="mut">{% if r.master %}Мастер <b>{{ r.master }}</b> назначен, но ещё не принял вызов.{% else %}Мастер на заявку пока не назначен.{% endif %}</p>
+  <a class="btn dark" href="{{ url_for('requests.detail', rid=r.id) }}">К заявке</a></div>
+{% else %}
+<div class="card chatbox">
+  <div id="msgs" class="msgs"><div class="empty" id="empty">Сообщений пока нет — напишите первым.</div></div>
+  <form id="cf" class="chatform"><input id="ct" autocomplete="off" maxlength="1000" placeholder="Напишите сообщение…" required><button class="btn dark">Отправить</button></form>
+  <small class="err" id="cerr"></small>
+</div>
+<script>
+const POLL = "{{ url_for('chat.poll', rid=r.id) }}", SEND = "{{ url_for('chat.send', rid=r.id) }}", WITH = {{ resident.id }};
+const box = document.getElementById('msgs'), seen = new Set(); let last = 0, busy = false;
+function add(m) {
+  if (seen.has(m.id)) return; seen.add(m.id); last = Math.max(last, m.id);
+  const e = document.getElementById('empty'); if (e) e.remove();
+  const d = document.createElement('div'); d.className = 'msg ' + (m.mine ? 'me' : 'other');
+  const a = document.createElement('small'); a.textContent = m.author + ' · ' + m.time;
+  const t = document.createElement('div'); t.textContent = m.text; d.append(a, t); box.append(d); box.scrollTop = box.scrollHeight;
+}
+async function poll() {
+  if (busy) return; busy = true;
+  try { const r = await fetch(POLL + '?with=' + WITH + '&after=' + last); const j = await r.json(); (j.messages || []).forEach(add); } catch (e) {}
+  busy = false;
+}
+document.getElementById('cf').addEventListener('submit', async ev => {
+  ev.preventDefault(); const inp = document.getElementById('ct'), err = document.getElementById('cerr'), v = inp.value.trim(); if (!v) return;
+  const fd = new FormData(); fd.append('text', v); fd.append('with', WITH);
+  try {
+    const r = await fetch(SEND, {method: 'POST', body: fd, headers: {'X-Requested-With': 'fetch', 'X-CSRF-Token': window.CSRF}}); const j = await r.json();
+    if (j.ok) { inp.value = ''; err.textContent = ''; add(j.message); } else { err.textContent = j.error || 'Не удалось отправить'; }
+  } catch (e) { err.textContent = 'Нет связи, попробуйте ещё раз'; }
+});
+setInterval(poll, 3000); poll();
+</script>
+{% endif %}
+{% endblock %}

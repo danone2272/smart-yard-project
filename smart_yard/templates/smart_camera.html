@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% block title %}{{ d.name }}{% endblock %}
+{% block content %}
+<div class="row"><div><h1>📹 {{ d.name }}</h1><p class="sub"><a href="{{ url_for('smart.city') if city else url_for('smart.cameras') }}">← {{ 'Городские камеры' if city else 'Видеонаблюдение' }}</a> /
+  {% if city %}{{ d.meta.district }}, {{ d.meta.street }}{% else %}зона: {{ d.zone }}{% endif %}</p></div>
+  <div class="acts" style="gap:8px">{% if can_fav %}<button class="btn soft-btn" id="fav">{{ '★ В избранном' if fav else '☆ В избранное' }}</button>{% endif %}
+    {% if can_report %}<a class="btn soft-btn" href="{{ report_link('Видеонаблюдение', 'Проблема с камерой: ' ~ d.name, 'Опишите, что с камерой «' ~ d.name ~ '»: нет изображения, размыто, повернута.') }}">Сообщить о проблеме</a>{% endif %}</div></div>
+{% include "_smart_banner.html" %}
+{% if city %}<div class="demo-banner" style="background:var(--warn-bg)">🏙️ <b>Городская система не подключена.</b> Показаны демонстрационные данные и имитация потока — это не реальная городская камера.</div>{% endif %}
+<div class="card">
+  <div class="camwrap big"><canvas id="cam" width="960" height="540"></canvas></div>
+  <div class="ctrls">
+    <div class="seg"><button id="mlive" class="btn dark">● Live</button><button id="march" class="btn soft-btn">Архив</button></div>
+    <div id="arch" hidden style="display:none;gap:10px;flex-wrap:wrap;align-items:center">
+      <label class="inl">Дата <input type="date" id="day" value="{{ today }}" min="{{ min_day }}" max="{{ today }}"></label>
+      <button class="btn soft-btn" id="play">⏸ Пауза</button>
+      <label class="inl">Скорость <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+    </div>
+    <span class="mut" id="clock"></span>
+  </div>
+  <div id="tl" style="display:none"><input type="range" id="slider" min="0" max="86399" step="60" value="0" style="width:100%" aria-label="Временная шкала">
+    <div class="ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+    <label class="inl">Время <input type="time" id="timeinp" step="60" value="12:00"></label></div>
+  <p class="mut"><small>Состояние: <b>{{ 'в сети' if d.state == 'online' else 'не в сети' }}</b>. Видео — программная имитация сцены с меткой «ДЕМО»; настоящих записей и трансляции здесь нет. Архив доступен за последние 14 дней (имитация).</small></p>
+  {% if is_admin %}<form method="post" action="{{ url_for('smart.camera_state', did=d.id) }}"><small class="mut">Демо-управление администратора:</small>
+    <button name="state" value="{{ 'offline' if d.state == 'online' else 'online' }}" class="btn soft-btn">{{ 'Имитировать отключение камеры' if d.state == 'online' else 'Включить камеру' }}</button></form>{% endif %}
+</div>
+<script src="{{ url_for('static', filename='smartcam.js') }}"></script>
+<script>
+let day = document.getElementById('day').value, cam = null;
+function hash(s) { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+function build(mode) {
+  if (cam) cam.destroy();
+  cam = SmartCam.mount(document.getElementById('cam'), {name: {{ d.name|tojson }}, seed: {{ d.id }} * 101 + hash(mode === 'live' ? 'live' : day) % 997, offline: {{ 'true' if d.state == 'offline' else 'false' }}, mode: mode, objects: 6});
+  cam.onTick(t => { const f = SmartCam.fmt(t); document.getElementById('clock').textContent = (mode === 'live' ? 'Сейчас (имитация): ' : day.split('-').reverse().join('.') + ' ') + f; if (mode !== 'live' && cam.isPlaying()) { document.getElementById('slider').value = Math.floor(t); } });
+}
+function setMode(m) {
+  const arch = m === 'archive'; document.getElementById('arch').style.display = arch ? 'flex' : 'none'; document.getElementById('tl').style.display = arch ? 'block' : 'none';
+  document.getElementById('mlive').className = 'btn ' + (arch ? 'soft-btn' : 'dark'); document.getElementById('march').className = 'btn ' + (arch ? 'dark' : 'soft-btn');
+  build(m); if (arch) { cam.setMode('archive'); cam.setTime(+document.getElementById('slider').value); }
+}
+document.getElementById('mlive').onclick = () => setMode('live'); document.getElementById('march').onclick = () => setMode('archive');
+document.getElementById('day').onchange = e => { day = e.target.value || day; build('archive'); cam.setMode('archive'); cam.setTime(+document.getElementById('slider').value); };
+document.getElementById('play').onclick = e => { if (cam.isPlaying()) { cam.pause(); e.target.textContent = '▶ Воспроизвести'; } else { cam.play(); e.target.textContent = '⏸ Пауза'; } };
+document.getElementById('speed').onchange = e => cam.setSpeed(+e.target.value);
+document.getElementById('slider').oninput = e => { cam.setTime(+e.target.value); const s = +e.target.value; document.getElementById('timeinp').value = SmartCam.fmt(s).slice(0, 5); };
+document.getElementById('timeinp').onchange = e => { const [h, m] = (e.target.value || '00:00').split(':').map(Number); const s = h * 3600 + m * 60; document.getElementById('slider').value = s; cam.setTime(s); };
+const fav = document.getElementById('fav');
+if (fav) fav.onclick = async () => { try { const j = await (await fetch("{{ url_for('smart.camera_fav', did=d.id) }}", {method: 'POST', headers: {'X-Requested-With': 'fetch', 'X-CSRF-Token': window.CSRF}})).json(); if (j.ok) fav.textContent = j.fav ? '★ В избранном' : '☆ В избранное'; } catch (e) {} };
+setMode('live');
+</script>
+{% endblock %}

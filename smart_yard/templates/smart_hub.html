@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Умный дом{% endblock %}
+{% block content %}
+<h1>Умный дом</h1><p class="sub">Управление устройствами двора и дома в одном месте</p>
+{% include "_smart_banner.html" %}
+<div class="smartgrid">
+  {% for icon, title, desc, ep, chip in cards %}<div class="card scard"><div class="sicon">{{ icon }}</div><h3 class="h">{{ title }}</h3><p class="mut">{{ desc }}</p>
+    <div class="row"><span class="chip">{{ chip }}</span><a class="btn dark" href="{{ url_for(ep) }}">Открыть →</a></div></div>{% endfor %}
+</div>
+{% if can_report %}<div class="card"><h3 class="h">Сообщить о неисправности</h3><p class="mut"><small>Заявка попадёт в обычную систему обработки обращений — её увидят администратор и мастера.</small></p>
+  <div class="quick">{% for icon, label, cat, title, text in quick %}<a class="btn soft-btn" href="{{ report_link(cat, title, text) }}">{{ icon }} {{ label }}</a>{% endfor %}</div></div>{% endif %}
+<div class="card"><div class="row"><h3 class="h">Последние события</h3><a class="lnk" href="{{ url_for('notifications.index') }}">Центр уведомлений →</a></div>
+  {% for n in notes %}<div class="thread"><div>{{ n.icon }} <a class="lnk" href="{{ n.link or url_for('notifications.index') }}">{{ n.text }}</a><br><small class="mut">{{ n.created }}</small></div></div>
+  {% else %}<p class="mut">Событий пока нет. Они появятся, когда вы воспользуетесь функциями раздела.</p>{% endfor %}</div>
+{% endblock %}

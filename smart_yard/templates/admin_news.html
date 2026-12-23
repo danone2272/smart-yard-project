@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Модерация новостей{% endblock %}
+{% block content %}
+<h1>Новости: создание и модерация</h1><p class="sub"><a href="{{ url_for('news.index') }}">Открыть ленту →</a></p>
+<div class="card formcard"><h3 class="h">Создать новость</h3>
+  <form method="post"><label>Заголовок<input name="title" maxlength="120" value="{{ f.get('title', '') }}" required>{% if errs.title %}<small class="err">{{ errs.title }}</small>{% endif %}</label>
+    <label>Текст<textarea name="body" rows="4" maxlength="2000">{{ f.get('body', '') }}</textarea>{% if errs.body %}<small class="err">{{ errs.body }}</small>{% endif %}</label>
+    <button class="btn dark">Опубликовать</button></form></div>
+<div class="card"><h3 class="h">Ждут модерации ({{ proposed|length }})</h3>
+  {% for n in proposed %}<div class="reportbox"><div class="row"><b>{{ n.title }}</b><small class="mut">{{ n.created }} · {{ n.author or '—' }}</small></div><p style="white-space:pre-line">{{ n.body }}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <form method="post" action="{{ url_for('admin.news_action', nid=n.id, action='approve') }}"><button class="btn dark">✓ Одобрить и опубликовать</button></form>
+      <form method="post" action="{{ url_for('admin.news_action', nid=n.id, action='reject') }}" style="display:flex;gap:6px;flex:1;min-width:260px"><input name="reason" maxlength="300" placeholder="Причина отклонения (необязательно)"><button class="btn soft-btn danger">Отклонить</button></form></div></div>
+  {% else %}<p class="mut">Предложений на модерации нет.</p>{% endfor %}</div>
+<div class="card"><h3 class="h">Опубликованные ({{ approved|length }})</h3>
+  {% for n in approved %}<div class="thread" style="align-items:flex-start;flex-wrap:wrap"><div><b>{{ n.title }}</b><br><small class="mut">{{ n.published }} · {{ n.author or 'администратор' }}</small></div>
+    <div style="display:flex;gap:6px"><details><summary class="btn soft-btn">Изменить</summary>
+      <form method="post" action="{{ url_for('admin.news_action', nid=n.id, action='edit') }}" class="rform" style="margin-top:8px"><input name="title" value="{{ n.title }}" maxlength="120"><textarea name="body" rows="4">{{ n.body }}</textarea><button class="btn dark">Сохранить</button></form></details>
+      <form method="post" action="{{ url_for('admin.news_action', nid=n.id, action='delete') }}" onsubmit="return confirm('Удалить новость?')"><button class="btn soft-btn danger">Удалить</button></form></div></div>
+  {% else %}<p class="mut">Опубликованных новостей нет.</p>{% endfor %}</div>
+{% if rejected %}<div class="card"><h3 class="h">Отклонённые (последние {{ rejected|length }})</h3>
+  {% for n in rejected %}<div class="thread"><div><b>{{ n.title }}</b><br><small class="mut">{{ n.author }}{% if n.reject_reason %} · причина: {{ n.reject_reason }}{% endif %}</small></div>
+    <form method="post" action="{{ url_for('admin.news_action', nid=n.id, action='delete') }}"><button class="btn soft-btn">Удалить</button></form></div>{% endfor %}</div>{% endif %}
+{% endblock %}

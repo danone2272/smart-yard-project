@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}{{ 'Редактирование заявки' if edit else 'Подать заявку' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Редактирование заявки № %04d' % edit.id if edit else 'Подать заявку' }}</h1>
+<p class="sub"><a href="{{ url_for('requests.detail', rid=edit.id) if edit else url_for('requests.index') }}">← {{ 'К заявке' if edit else 'Все заявки' }}</a>{% if not edit %} / расскажите, что случилось во дворе или доме{% endif %}</p>
+{% if dups %}
+<div class="card formcard" style="border:2px solid var(--bad)"><h3 class="h">🤖 Похожие заявки по этому адресу уже есть</h3>
+  <p class="mut">Возможно, проблема уже описана. Посмотрите — так мастер быстрее её устранит, а вы не создадите дубликат.</p>
+  {% for d in dups %}<div class="thread"><div><a class="lnk" href="{{ url_for('requests.detail', rid=d.id) }}"><b>№ {{ '%04d' % d.id }} · {{ d.title }}</b></a><br><small class="mut">сходство {{ (d.sim * 100)|round|int }}%</small></div></div>{% endfor %}
+  <p class="mut"><small>Если это другая проблема, нажмите «Всё равно отправить» ниже (фото при необходимости выберите заново).</small></p></div>
+{% endif %}
+<div class="card formcard">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    <label>Что случилось (кратко)<input name="title" maxlength="120" value="{{ f.get('title', '') }}" placeholder="Например: не горит фонарь у подъезда" required>
+      {% if errs.title %}<small class="err">{{ errs.title }}</small>{% endif %}</label>
+    <label>Адрес<select name="addr" required><option value="" disabled {{ 'selected' if not f.get('addr') }}>Выберите дом</option>
+      {% for h in houses %}<option {{ 'selected' if f.get('addr') == h }}>{{ h }}</option>{% endfor %}</select>
+      {% if errs.addr %}<small class="err">{{ errs.addr }}</small>{% endif %}</label>
+    <label>Подробности<textarea name="text" rows="5" maxlength="2000" placeholder="Где именно, с какого времени, что уже пробовали">{{ f.get('text', '') }}</textarea>
+      {% if errs.text %}<small class="err">{{ errs.text }}</small>{% endif %}</label>
+    <label>Категория<select name="cat">{% if not edit %}<option value="auto" {{ 'selected' if f.get('cat', 'auto') == 'auto' }}>🤖 Определить автоматически (ИИ)</option>{% endif %}
+      {% for c in CATEGORIES %}<option {{ 'selected' if f.get('cat') == c }}>{{ c }}</option>{% endfor %}</select>
+      {% if errs.cat %}<small class="err">{{ errs.cat }}</small>{% endif %}</label>
+    <label>Насколько срочно<select name="prio">{% if not edit %}<option value="auto" {{ 'selected' if f.get('prio', 'auto') == 'auto' }}>🤖 Определить автоматически (ИИ)</option>{% endif %}
+      {% for k, v in PRIORITY.items() %}<option value="{{ k }}" {{ 'selected' if f.get('prio') == k }}>{{ v }}</option>{% endfor %}</select>
+      {% if errs.prio %}<small class="err">{{ errs.prio }}</small>{% endif %}</label>
+    {% if not edit %}<label>Фото проблемы (необязательно, PNG или JPEG до 3 МБ)<input type="file" name="photo" accept="image/png,image/jpeg">
+      {% if errs.photo %}<small class="err">{{ errs.photo }}</small>{% endif %}</label>{% endif %}
+    {% if dups %}<input type="hidden" name="force" value="1">{% endif %}
+    <button class="btn dark">{{ 'Сохранить изменения' if edit else ('Всё равно отправить' if dups else 'Отправить заявку') }}</button>
+  </form>
+</div>
+{% endblock %}

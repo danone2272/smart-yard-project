@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block title %}Профиль{% endblock %}
+{% block content %}
+<h1>Мой профиль</h1><p class="sub">Личные данные и активность в системе</p>
+<div class="two d">
+  <div>
+    <div class="card">
+      <div class="profhead"><div class="avatar">{{ u.full_name[:1]|upper }}</div>
+        <div><h2 style="margin:0">{{ u.full_name }}</h2><span class="tag {{ 'work' if u.role == 'master' else 'new' }}">{{ 'Мастер' if u.role == 'master' else 'Житель' }}</span></div></div>
+      <dl><dt>Логин</dt><dd>{{ u.login }}</dd><dt>Почта</dt><dd>{{ u.email }}</dd>
+        <dt>В системе с</dt><dd>{{ u.created_at[8:10] }}.{{ u.created_at[5:7] }}.{{ u.created_at[:4] }}</dd>
+        <dt>Тема оформления</dt><dd>{{ 'Тёмная' if theme == 'dark' else 'Светлая' }}</dd></dl>
+      <div class="acts" style="margin-top:16px;flex-wrap:wrap">
+        <a class="btn dark" href="{{ url_for('profile.edit') }}">✎ Редактировать профиль</a>
+        {% if u.role == 'master' %}<a class="btn soft-btn" href="{{ url_for('cabinet.index') }}">Кабинет мастера ↗</a>{% endif %}</div>
+    </div>
+    {% if u.role == 'resident' %}<div class="card"><div class="row"><h3 class="h">Мои заявки ({{ mine|length }})</h3><a class="btn soft-btn" href="{{ url_for('requests.new') }}">+ Подать заявку</a></div>
+      {% for r in mine %}<div class="thread"><div><a class="lnk" href="{{ url_for('requests.detail', rid=r.id) }}"><b>№ {{ '%04d' % r.id }} · {{ r.title }}</b></a><br><small class="mut">{{ r.cat }} · {{ r.master or 'мастер не назначен' }}</small></div>
+        <span class="tag {{ r.status }}">{{ STATUS[r.status] }}</span></div>
+      {% else %}<p class="mut">Вы ещё не подавали заявок.</p>{% endfor %}</div>{% endif %}
+    <div class="card"><h3 class="h">Мои чаты</h3>
+      {% for t in threads %}
+      <div class="thread"><div><b>{{ t.title }}</b><br><small class="mut">{% if u.role == 'master' %}Житель: {{ t.resident }} · {{ t.last }}{% else %}Мастер: {{ t.master }}{% endif %}</small></div>
+        <div>{% if t.unread %}<span class="badge2">{{ t.unread }}</span> {% endif %}
+          {% if u.role == 'master' %}<a class="lnk" href="{{ url_for('chat.room', rid=t.request_id, **{'with': t.resident_id}) }}">Открыть ↗</a>
+          {% else %}<a class="lnk" href="{{ url_for('chat.room', rid=t.request_id) }}">Открыть ↗</a>{% endif %}</div></div>
+      {% else %}<p class="mut">Чатов пока нет. Чат с мастером открывается в карточке заявки, когда мастер принял вызов.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="card"><h3 class="h">Моя активность</h3>
+    <div class="statgrid">
+      {% if u.role == 'master' %}
+      <div><b>{{ stats.accepted }}</b><small class="mut">принято вызовов</small></div><div><b>{{ stats.done }}</b><small class="mut">выполнено заявок</small></div>
+      <div><b>{{ stats.reports }}</b><small class="mut">отчётов отправлено</small></div><div><b>{{ stats.reviews }}</b><small class="mut">отзывов о вас</small></div>
+      {% else %}
+      <div><b>{{ stats.reviews }}</b><small class="mut">отзывов оставлено</small></div><div><b>{{ stats.chats }}</b><small class="mut">чатов с мастерами</small></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

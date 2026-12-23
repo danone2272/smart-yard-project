@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<h1>{{ name }}</h1>
+<div class="card formcard"><p>Этот инструмент открывается отдельным окном в десктопном приложении «Умный двор».</p>
+  <p class="mut">Запустите программу командой <code>python desktop.py</code>, войдите как администратор и откройте раздел в боковом меню.</p>
+  <a class="btn dark" href="{{ url_for('overview.index') }}">На главную</a></div>
+{% endblock %}

@@ -1,0 +1,4 @@
+<div class="demo-banner">🧪 <b>Демонстрационный режим.</b> Оборудование не подключено — состояния, вызовы, видео и показания <b>имитируются</b> программой. Реальные устройства подключаются через модуль <code>smart_home.py</code>.</div>
+
+<form method="post" action="/house" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ request.path }}">
+<label>🏠 Дом: <select name="house" onchange="this.form.submit()">{% for h in houses_list %}<option {{ 'selected' if h == house }}>{{ h }}</option>{% endfor %}</select></label></form>

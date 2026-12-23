@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Админ-панель{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Админ-панель</h1><p class="sub">Управление заявками жителей.</p></div>
+  <div><a class="btn dark" href="{{ url_for('admin.new') }}">+ Новая заявка</a> <a class="btn soft-btn" href="{{ url_for('admin.users') }}">👥 Пользователи</a> <a class="btn soft-btn" href="{{ url_for('admin.backup') }}">⬇ Копия базы</a> <a class="btn soft-btn" href="{{ url_for('admin.audit_log') }}">📜 Журнал</a> <a class="btn soft-btn" href="{{ url_for('admin.password') }}">🔑 Пароль</a> <a class="btn" href="{{ url_for('admin.logout') }}">Выйти</a></div></div>
+<div class="card"><table><tr><th>№</th><th>Обращение</th><th>Мастер</th><th>Статус</th><th>Приоритет</th><th></th></tr>
+{% for r in items %}<tr><td class="mut">{{ '%04d' % r.id }}</td>
+  <td><a href="{{ url_for('requests.detail', rid=r.id) }}"><b>{{ r.title }}</b></a><br><small class="mut">{{ r.addr }}</small></td>
+  <td>{{ r.master or '—' }}</td><td><span class="tag {{ r.status }}">{{ STATUS[r.status] }}</span></td><td>{{ PRIORITY[r.prio] }}</td>
+  <td class="acts"><a class="lnk" href="{{ url_for('admin.edit', rid=r.id) }}">Изменить</a>
+    <form method="post" action="{{ url_for('admin.delete', rid=r.id) }}" onsubmit="return confirm('Удалить заявку?')"><button class="link danger">Удалить</button></form></td></tr>
+{% endfor %}</table></div>
+{% endblock %}

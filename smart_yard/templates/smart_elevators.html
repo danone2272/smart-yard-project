@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Умный лифт{% endblock %}
+{% block content %}
+<h1>🛗 Умный лифт</h1><p class="sub"><a href="{{ url_for('smart.index') }}">← Умный дом</a> / состояние лифтов, вызов, обслуживание</p>
+{% include "_smart_banner.html" %}
+<div class="smartgrid">
+{% for house, lifts in houses.items() %}<div class="card"><h3 class="h">Дом {{ house }}</h3>
+  {% for l in lifts %}<div class="lift"><div class="row"><b>{{ l.name }}</b><span class="tag {{ 'done' if l.state == 'ok' else 'high' if l.state == 'fault' else 'work' }}">{{ l.state_name }}</span></div>
+    <small class="mut">Последнее ТО: {{ l.meta.last_service }} · следующее: {{ l.meta.next_service }}<br>Обслуживает: {{ l.meta.company }}</small>
+    <div class="liftcall" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      {% if current_user and current_user.role == 'resident' %}<input type="number" min="1" max="{{ l.meta.floors }}" value="1" class="floor" aria-label="Этаж" style="width:70px"><button class="btn dark callbtn" data-id="{{ l.id }}" {{ 'disabled' if l.state != 'ok' }}>Вызвать лифт</button>{% endif %}
+      {% if can_report and l.state != 'ok' %}<a class="btn soft-btn" href="{{ report_link('Лифты', 'Неисправность лифта: ' ~ l.name ~ ', дом ' ~ house, 'Лифт «' ~ l.name ~ '» в доме ' ~ house ~ ' (' ~ l.state_name.lower() ~ '). Опишите, что случилось.') }}">Создать заявку</a>
+      {% elif can_report %}<a class="lnk" href="{{ report_link('Лифты', 'Неисправность лифта: ' ~ l.name ~ ', дом ' ~ house, 'Лифт «' ~ l.name ~ '» в доме ' ~ house ~ '. Опишите, что случилось.') }}">Сообщить о неисправности</a>{% endif %}</div>
+    <div class="liftmsg mut" style="margin-top:6px"></div><div class="pbar" hidden><i></i></div>
+    {% if is_admin %}<form method="post" action="{{ url_for('smart.elevator_state', did=l.id) }}" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><small class="mut">Демо-управление:</small>
+      {% for k, v in states.items() if k != l.state %}<button name="state" value="{{ k }}" class="btn soft-btn">{{ v }}</button>{% endfor %}</form>{% endif %}</div>
+  {% if not loop.last %}<hr>{% endif %}{% endfor %}</div>{% endfor %}
+</div>
+<div class="card"><h3 class="h">События лифтов</h3>
+  {% for e in log %}<div class="thread"><div>{{ '📞' if e.event == 'call' else '⚠️' if e.event == 'fault' else '🛠' if e.event == 'maintenance' else '✅' }} <b>{{ e.device }}</b> · {{ e.details }}<br><small class="mut">{{ e.time }}</small></div></div>
+  {% else %}<p class="mut">Событий пока нет.</p>{% endfor %}</div>
+<script>
+const H = {'X-Requested-With': 'fetch', 'X-CSRF-Token': window.CSRF};
+document.querySelectorAll('.callbtn').forEach(b => b.onclick = async () => {
+  const box = b.closest('.lift'), msg = box.querySelector('.liftmsg'), bar = box.querySelector('.pbar'), fl = box.querySelector('.floor').value, fd = new FormData(); fd.append('floor', fl);
+  b.disabled = true;
+  try { const r = await fetch('/smart/elevators/' + b.dataset.id + '/call', {method: 'POST', body: fd, headers: H}); const j = await r.json();
+    if (!j.ok) { msg.textContent = j.error || 'Не удалось вызвать лифт'; b.disabled = false; return; }
+    let left = j.eta; bar.hidden = false; const total = j.eta; msg.textContent = 'Демо: лифт едет на этаж ' + fl + ', прибытие через ' + left + ' с';
+    const t = setInterval(() => { left--; bar.firstElementChild.style.width = ((total - left) / total * 100) + '%'; if (left <= 0) { clearInterval(t); msg.textContent = '✅ Лифт прибыл на этаж ' + fl; bar.hidden = true; bar.firstElementChild.style.width = '0'; b.disabled = false; } else msg.textContent = 'Демо: лифт едет на этаж ' + fl + ', прибытие через ' + left + ' с'; }, 1000);
+  } catch (e) { msg.textContent = 'Нет связи'; b.disabled = false; } });
+</script>
+{% endblock %}

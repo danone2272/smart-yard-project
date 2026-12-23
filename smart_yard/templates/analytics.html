@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% block title %}Аналитика{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Аналитика двора</h1><p class="sub">Нагрузка по заявкам, домам и мастерам — по данным системы.</p></div>
+  {% if is_admin %}<a class="btn soft-btn" href="{{ url_for('analytics.export_csv') }}">⬇ Экспорт в Excel (CSV)</a>{% endif %}</div>
+<div class="stats">
+  <div class="card"><small>Активных заявок</small><h3>{{ d.active }}</h3><small>Из {{ d.total }} всего</small></div>
+  <div class="card"><small>Без мастера</small><h3>{{ d.unassigned }}</h3><small>Ждут назначения</small></div>
+  <div class="card"><small>Доля выполненных</small><h3>{{ d.done_pct }}%</h3><small class="ok">{{ d.done }} заявок закрыто</small></div>
+  <div class="card"><small>Свободных мастеров</small><h3>{{ d.free|length }}</h3><small>Из {{ d.masters|length }}</small></div>
+</div>
+<div class="three">
+  <div class="card"><h3 class="h">Все заявки по статусам</h3>{{ graphs.status }}</div>
+  <div class="card"><h3 class="h">По приоритету</h3>{{ graphs.prio }}</div>
+  <div class="card"><h3 class="h">По категориям</h3>{{ graphs.cats }}</div>
+</div>
+<div class="two eq">
+  <div class="card"><h3 class="h">Активные заявки по категориям</h3>
+    {% for name, n in d.by_cat %}<div class="bar"><span>{{ name }}</span><i style="width:{{ (n / d.by_cat[0][1] * 100)|round }}%"></i><b>{{ n }}</b></div>
+    {% else %}<span class="mut">Активных заявок нет</span>{% endfor %}</div>
+  <div class="card"><h3 class="h">Активные заявки по домам</h3>
+    {% set mx = (d.houses|map(attribute='active')|max) or 1 %}
+    {% for h in d.houses %}<div class="bar"><span>{{ h.address }}</span><i style="width:{{ (h.active / mx * 100)|round }}%"></i><b>{{ h.active }}</b></div>{% endfor %}</div>
+</div>
+<div class="card"><h3 class="h">Динамика: поступило и выполнено по месяцам</h3>{{ graphs.trend }}</div>
+<div class="card"><h3 class="h">Показатели эффективности (KPI)</h3>
+  <div class="statgrid" style="grid-template-columns:repeat(3,1fr)">
+    <div><b>{{ kpi.done_pct }}%</b><small class="mut">выполнено ({{ kpi.done }} из {{ kpi.total }})</small></div>
+    <div><b>{{ (kpi.ontime_pct ~ '%') if kpi.ontime_pct is not none else '—' }}</b><small class="mut">выполнено в срок по приоритету</small></div>
+    <div><b>{{ human(kpi.median_hours) if kpi.median_hours is not none else '—' }}</b><small class="mut">типичное время выполнения</small></div>
+    <div><b class="{{ 'danger' if kpi.overdue }}">{{ kpi.overdue }}</b><small class="mut">просрочено сейчас</small></div>
+    <div><b>{{ kpi.avg_rating if kpi.avg_rating is not none else '—' }}{{ ' ★' if kpi.avg_rating is not none }}</b><small class="mut">средняя оценка жителей ({{ kpi.reviews_n }} отзыв.)</small></div>
+    <div><b>{{ kpi.total - kpi.done }}</b><small class="mut">активных заявок</small></div></div></div>
+<div class="two eq">
+  <div class="card"><h3 class="h">Заявки по месяцам</h3>
+    {{ graphs.months }}
+    <p class="mut"><small>⏰ Просрочено сейчас: <b class="{{ 'danger' if overdue }}">{{ overdue }}</b> (срок: 1 день для высокого приоритета, 3 — для среднего, 7 — для низкого).</small></p></div>
+  <div class="card"><h3 class="h">Сколько обычно занимает выполнение</h3>
+    {% if durations %}<table><tr><th>Категория</th><th>Выполнено</th><th>Типичный срок</th></tr>
+      {% for c, n, t in durations %}<tr><td>{{ c }}</td><td>{{ n }}</td><td>{{ t }}</td></tr>{% endfor %}</table>
+    {% else %}<span class="mut">Выполненных заявок пока нет — прогноз срока появится после первых закрытых заявок.</span>{% endif %}</div>
+</div>
+{% if is_admin %}<div class="card"><h3 class="h">🤖 ИИ: закономерности в заявках</h3>
+  {% for p in patterns %}<div class="reportbox"><b>{{ '🔴' if p.level == 'high' else '🟡' }} {{ p.title }}</b><br><span class="mut">{{ p.text }}</span><br>
+    <small class="mut">Заявки: {% for i in p.ids[:8] %}<a class="lnk" href="{{ url_for('requests.detail', rid=i) }}">№{{ '%04d' % i }}</a> {% endfor %}</small></div>
+  {% else %}<p class="mut">Закономерностей не найдено: повторяющихся проблем и перегруженных домов сейчас нет.</p>{% endfor %}</div>{% endif %}
+<div class="card"><h3 class="h">Анализ нагрузки</h3>
+  {% if report %}<div class="report"><b>📊 Результаты анализа:</b><ul>{% for line in report %}<li>{{ line }}</li>{% endfor %}</ul></div>
+  {% else %}<p class="mut">Нажмите кнопку, чтобы проанализировать текущие заявки и получить рекомендации.</p>{% endif %}
+  <a class="btn dark" href="{{ url_for('analytics.index', run=1) }}">{{ 'Обновить анализ' if report else 'Запустить анализ данных' }}</a></div>
+{% endblock %}

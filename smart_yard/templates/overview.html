@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}Обзор двора{% endblock %}
+{% block content %}
+<h1>Обзор двора</h1><p class="sub">Всё, что происходит в вашем дворе, — в одном месте.</p>
+<div class="hero"><div class="ht"><small class="lime">ЗАБОТА НАЧИНАЕТСЯ ЗДЕСЬ</small>
+  <h2>Хороший двор —<br>общее дело.</h2><p>Следите за заявками. Помогайте соседям.<br>Делайте свой дом комфортным каждый день.</p>
+  <a class="btn lime-bg" href="{{ url_for('requests.index') }}">Все заявки ↗</a></div>
+  <div class="himg" style="background-image:url({{ url_for('static', filename='img/hero.jpg') }})"></div></div>
+<div class="stats">
+  <div class="card"><small>Всего заявок</small><h3>{{ stats.total }}</h3><small>+{{ stats.week }} за эту неделю</small></div>
+  <div class="card"><small>Новые обращения</small><h3>{{ stats.new }}</h3><small>Ждут назначения</small></div>
+  <div class="card"><small>Сейчас в работе</small><h3>{{ stats.work }}</h3><small>У мастеров на контроле</small></div>
+  <div class="card"><small>Уже выполнено</small><h3>{{ stats.done }}</h3><small class="ok">Спасибо нашей команде</small></div>
+</div>
+<div class="two">
+  <div class="card"><div class="row"><h3 class="h">Требуют внимания</h3><a href="{{ url_for('requests.index') }}" class="lnk">Все заявки ↗</a></div>
+    {% for r in items %}<a class="li" href="{{ url_for('requests.detail', rid=r.id) }}">
+      <span class="mut">{{ '%04d' % r.id }}</span><span><b>{{ r.title }}</b><br><small class="mut">{{ r.addr }} · {{ r.created }}</small></span>
+      <span class="tag {{ r.status }}">{{ STATUS[r.status] }}</span></a>{% endfor %}</div>
+  <div class="card"><div class="pimg" style="background-image:url({{ url_for('static', filename='img/playground.jpg') }})"></div>
+    <h3 class="h">Место для маленьких<br>и больших открытий</h3>
+    <p class="mut"><small>Новая игровая зона уже ждёт соседей. Берегите пространство, которое нас объединяет.</small></p>
+    <a href="{{ url_for('news.index') }}" class="lnk">Новости квартала ↗</a></div>
+</div>
+{% endblock %}

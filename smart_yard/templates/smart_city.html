@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Городские камеры{% endblock %}
+{% block content %}
+<h1>🏙️ Городские камеры</h1><p class="sub"><a href="{{ url_for('smart.index') }}">← Умный дом</a> / по районам и улицам</p>
+{% include "_smart_banner.html" %}
+<div class="demo-banner" style="background:var(--warn-bg)">🏙️ <b>Городская система не подключена.</b> Список камер, их местоположение и поток — демонстрационные данные, не реальные городские камеры.</div>
+<form method="get" class="filters"><select name="district" onchange="this.form.street.value='';this.form.submit()"><option value="">Все районы</option>{% for d in filters %}<option {{ 'selected' if district == d }}>{{ d }}</option>{% endfor %}</select>
+  <select name="street" onchange="this.form.submit()"><option value="">Все улицы</option>{% for dname, streets in filters.items() if not district or dname == district %}{% for s in streets %}<option {{ 'selected' if street == s }}>{{ s }}</option>{% endfor %}{% endfor %}</select>
+  {% if district or street %}<a class="lnk" href="{{ url_for('smart.city') }}">Сбросить ✕</a>{% endif %}</form>
+<div class="smartgrid">
+{% for c in cams %}<div class="card camcard"><a href="{{ url_for('smart.camera', did=c.id) }}"><div class="camwrap"><canvas class="thumb" width="320" height="180" data-seed="{{ c.id * 17 + 9 }}" data-name="{{ c.name }}"></canvas></div></a>
+  <b>{{ c.name }}</b><div class="mut"><small>📍 {{ c.meta.district }} · {{ c.meta.street }}</small></div>
+  <div class="row" style="margin-top:6px"><span class="tag {{ 'done' if c.state == 'online' else 'high' }}">{{ 'В сети' if c.state == 'online' else 'Не в сети' }}{% if c.id in favs %} · ★{% endif %}</span><a class="btn dark" href="{{ url_for('smart.camera', did=c.id) }}">Смотреть</a></div></div>
+{% else %}<div class="card"><p class="mut">По выбранным районам и улицам камер нет.</p></div>{% endfor %}
+</div>
+<script src="{{ url_for('static', filename='smartcam.js') }}"></script>
+<script>document.querySelectorAll('canvas.thumb').forEach(c => SmartCam.mount(c, {name: c.dataset.name, seed: +c.dataset.seed, static: true, time: 15 * 3600, objects: 7}));</script>
+{% endblock %}

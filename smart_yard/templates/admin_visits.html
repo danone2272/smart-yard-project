@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}График визитов{% endblock %}
+{% block content %}
+<div class="row"><div><h1>График визитов мастеров</h1><p class="sub">Предстоящие визиты: предложенные мастером и подтверждённые жителями ({{ total }})</p></div>
+  <form method="get"><select name="master" onchange="this.form.submit()"><option value="">Все мастера</option>{% for m in masters %}<option {{ 'selected' if master == m }}>{{ m }}</option>{% endfor %}</select></form></div>
+{% for day, vs in days.items() %}<div class="card"><h3 class="h">{{ day }}</h3>
+  {% for v in vs %}<div class="thread"><div><b>{{ v.time }}</b> · {{ v.master }}<br><a class="lnk" href="{{ url_for('requests.detail', rid=v.request_id) }}">№ {{ '%04d' % v.request_id }} · {{ v.title }}</a>
+      <br><small class="mut">{{ v.addr }}{% if v.note %} · {{ v.note }}{% endif %}</small></div>
+    <span class="tag {{ 'done' if v.status == 'confirmed' else 'new' }}">{{ 'Подтверждён' if v.status == 'confirmed' else 'Ждёт подтверждения' }}</span></div>{% endfor %}</div>
+{% else %}<div class="card"><p class="mut">Предстоящих визитов нет. Мастер предлагает время в своём кабинете, житель подтверждает в карточке заявки.</p></div>{% endfor %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Оценки экспертов{% endblock %}
+{% block content %}
+<h1>Форма оценок</h1><p class="sub"><a href="{{ url_for('expert.index') }}">← К экспертной оценке</a></p>
+{% for m in get_flashed_messages() %}<div class="report">{{ m }}</div>{% endfor %}
+<div class="card tabs">{% for ex in EXPERTS %}<a class="{{ 'on' if loop.index0 == e }}" href="{{ url_for('expert.scores', e=loop.index0) }}">{{ ex }}</a>{% endfor %}</div>
+<form method="post" class="card"><p class="mut">Баллы от 1 до 10. «Затраты и трудоёмкость»: 10 — очень дорого и долго. Сохранять оценки может администратор.</p>
+<table><tr><th>Заявка</th>{% for c in CRITERIA %}<th>{{ c[1] }}</th>{% endfor %}</tr>
+{% for q in reqs %}{% set a = loop.index0 %}<tr><td><b>№{{ '%04d' % q.id }} {{ q.title }}</b><br><small class="mut">{{ q.cat }} · {{ q.addr }} · {{ PRIORITY[q.prio] }}</small></td>
+  {% for c in CRITERIA %}<td><input class="num" type="number" name="s_{{ q.id }}_{{ loop.index0 }}" min="1" max="10" step="1" required
+     value="{{ '%g'|format(sc[a][loop.index0]) if sc[a][loop.index0] is not none else '' }}"></td>{% endfor %}</tr>{% endfor %}</table>
+<button class="btn dark" style="margin-top:14px">Сохранить оценки</button></form>
+{% endblock %}

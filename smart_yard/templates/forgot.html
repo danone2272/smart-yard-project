@@ -1,0 +1,10 @@
+{% extends "auth_base.html" %}{% block title %}Восстановление пароля{% endblock %}{% block h %}Восстановление пароля{% endblock %}
+{% block body %}
+<p class="mut" style="margin:0">Укажите почту, с которой регистрировались, — мы создадим код восстановления.</p>
+{% if err %}<p class="err">{{ err }}</p>{% endif %}
+<form method="post">
+  <label>Почта<input name="email" type="email" value="{{ email }}" required autofocus></label>
+  <button class="btn dark wide" style="margin:0">Получить код</button>
+</form>
+<p class="authlinks"><a href="{{ url_for('auth.login') }}">← Назад ко входу</a><a href="{{ url_for('auth.reset') }}">Уже есть код</a></p>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block title %}Кабинет мастера{% endblock %}
+{% block content %}
+<h1>Кабинет мастера</h1><p class="sub">{{ u.master_name }} · вызовы, чаты и отчёты о работе</p>
+<div class="card"><h3 class="h">Мои вызовы</h3>
+  <table><tr><th>№</th><th>Заявка</th><th>Адрес</th><th>Статус</th><th>Действия</th></tr>
+  {% for i in items %}<tr>
+    <td><a class="lnk" href="{{ url_for('requests.detail', rid=i.id) }}">{{ '%04d' % i.id }}</a></td><td><b>{{ i.title }}</b></td><td>{{ i.addr }}</td>
+    <td><span class="tag {{ i.status }}">{{ STATUS[i.status] }}</span>{% if i.overdue %} <span class="tag high">⏰ просрочена</span>{% endif %}</td>
+    <td>{% if i.status != 'done' and not i.accepted_at %}
+      <form method="post" action="{{ url_for('cabinet.accept', rid=i.id) }}"><button class="btn dark">Принять вызов</button></form>
+      {% elif i.accepted_at %}<a class="btn dark" href="{{ url_for('cabinet.report', rid=i.id) }}">Отправить отчёт</a>
+        {% if i.reports_n %}<small class="deliv">✅ отчётов: {{ i.reports_n }}</small>{% endif %}
+        {% if i.author_id %}<a class="btn soft-btn" href="{{ url_for('chat.room', rid=i.id, **{'with': i.author_id}) }}">💬 Написать жителю{% if i.unread %} <span class="badge2">{{ i.unread }}</span>{% endif %}</a>
+        {% elif i.unread %}<span class="badge2" title="Непрочитанные сообщения">💬 {{ i.unread }}</span>{% endif %}
+      {% else %}<span class="mut">—</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="mut">На вас пока не назначено заявок.</td></tr>{% endfor %}</table>
+</div>
+{% if upcoming %}<div class="card"><h3 class="h">📅 Ближайшие визиты</h3>
+  {% for v in upcoming %}<div class="thread"><div><b>{{ v.day }}, {{ v.time }}</b><br><a class="lnk" href="{{ url_for('requests.detail', rid=v.request_id) }}">№ {{ '%04d' % v.request_id }} · {{ v.title }}</a> <small class="mut">{{ v.addr }}</small></div>
+    <div>{% if v.status == 'confirmed' %}<span class="tag done">Подтверждён</span> <a class="lnk" href="{{ url_for('visits.ics', vid=v.id) }}">В календарь</a>{% else %}<span class="tag new">Ждёт подтверждения</span>{% endif %}</div></div>{% endfor %}</div>{% endif %}
+<div class="card"><h3 class="h">Запись на визит</h3>
+  {% for i in items if i.id in visits %}
+  <div class="thread" style="align-items:flex-start;flex-wrap:wrap;gap:10px"><div><b>№ {{ '%04d' % i.id }} · {{ i.title }}</b><br><small class="mut">{{ i.addr }}</small>
+      {% for v in visits[i.id][:2] %}<br><small>📅 {{ v.when }} — {% if v.status == 'confirmed' %}<span class="deliv">подтверждён жителем</span>{% elif v.status == 'declined' %}<span class="danger">отклонён жителем</span>{% else %}ждёт подтверждения жителя{% endif %}</small>{% endfor %}</div>
+    <form method="post" action="{{ url_for('visits.propose', rid=i.id) }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <input type="datetime-local" name="starts_at" required><input name="note" maxlength="200" placeholder="Комментарий (необязательно)"><button class="btn soft-btn">Предложить время</button></form></div>
+  {% else %}<p class="mut">Принятых вызовов пока нет. После принятия вызова здесь можно предложить жителю время визита.</p>{% endfor %}
+</div>
+<div class="two eq">
+  <div class="card"><h3 class="h">Чаты с жителями</h3>
+    {% for t in threads %}<div class="thread"><div><b>{{ t.resident }}</b><br><small class="mut">{{ t.title }} · {{ t.last }}</small></div>
+      <div>{% if t.unread %}<span class="badge2">{{ t.unread }}</span> {% endif %}<a class="lnk" href="{{ url_for('chat.room', rid=t.request_id, **{'with': t.resident_id}) }}">Открыть ↗</a></div></div>
+    {% else %}<p class="mut">Сообщений от жителей пока нет. Чат открыт по принятым вызовам — житель пишет из карточки заявки.</p>{% endfor %}</div>
+  <div class="card"><h3 class="h">Отправленные отчёты</h3>
+    {% for w in reports %}<div class="thread"><div><b>Отчёт №{{ w.id }} · заявка № {{ '%04d' % w.request_id }}</b><br><small class="mut">{{ w.result_name }} · {{ w.hours }} ч · {{ w.created }}</small></div>
+      <small class="deliv">✅ Доставлен{% if w.admin_read %} · прочитан{% endif %}</small></div>
+    {% else %}<p class="mut">Вы ещё не отправляли отчётов.</p>{% endfor %}</div>
+</div>
+{% endblock %}

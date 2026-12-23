@@ -1,0 +1,14 @@
+<!doctype html><html lang="ru" data-theme="{{ theme }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<title>{% block title %}{% endblock %} · Умный двор</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body class="loginbg">
+<form method="post" action="{{ url_for('profile.theme') }}" class="themefloat"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+  <button class="user themebtn">{{ '🌙 Тёмная тема' if theme == 'light' else '☀️ Светлая тема' }}</button></form>
+<div class="card login">
+  <div class="logo" style="color:var(--txt)"><span class="lg">⌂</span><b>Умный двор</b></div>
+  <h2 style="margin:0">{% block h %}{% endblock %}</h2>
+  {% for c, m in get_flashed_messages(with_categories=true) if c in ['ok', 'error'] %}<p class="{{ 'okmsg' if c == 'ok' else 'err' }}">{{ m }}</p>{% endfor %}
+  {% block body %}{% endblock %}
+</div>
+<script src="{{ url_for('static', filename='csrf.js') }}"></script><script src="{{ url_for('static', filename='ui.js') }}"></script></body></html>

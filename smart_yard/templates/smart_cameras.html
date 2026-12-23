@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Видеонаблюдение{% endblock %}
+{% block content %}
+<div class="row"><div><h1>📹 Видеонаблюдение</h1><p class="sub"><a href="{{ url_for('smart.index') }}">← Умный дом</a> / камеры двора по зонам</p></div>
+  {% if can_report %}<a class="btn soft-btn" href="{{ report_link('Видеонаблюдение', 'Проблема с камерой видеонаблюдения', 'Укажите, какая камера не работает или что с изображением.') }}">Сообщить о проблеме с камерой</a>{% endif %}</div>
+{% include "_smart_banner.html" %}
+{% macro cam_card(c) %}<div class="card camcard"><a href="{{ url_for('smart.camera', did=c.id) }}"><div class="camwrap"><canvas class="thumb" width="320" height="180" data-seed="{{ c.id * 11 + 3 }}" data-name="{{ c.name }}" data-off="{{ 1 if c.state == 'offline' else 0 }}"></canvas></div></a>
+  <div class="row" style="margin-top:8px"><b>{{ c.name }}</b>{% if current_user %}<button class="star {{ 'on' if c.fav }}" data-id="{{ c.id }}" title="В избранное" aria-label="Избранное">{{ '★' if c.fav else '☆' }}</button>{% endif %}</div>
+  <div class="row"><span class="tag {{ 'done' if c.state == 'online' else 'high' }}">{{ 'В сети' if c.state == 'online' else 'Не в сети' }}</span><a class="lnk" href="{{ url_for('smart.camera', did=c.id) }}">Открыть →</a></div></div>{% endmacro %}
+{% if favs %}<h2 class="h">⭐ Избранное</h2><div class="smartgrid">{% for c in favs %}{{ cam_card(c) }}{% endfor %}</div>{% endif %}
+{% for zone, cams in groups %}<h2 class="h" style="text-transform:capitalize">{{ zone }}</h2><div class="smartgrid">{% for c in cams %}{{ cam_card(c) }}{% endfor %}</div>
+{% else %}<div class="card"><p class="mut">Камеры не найдены.</p></div>{% endfor %}
+<script src="{{ url_for('static', filename='smartcam.js') }}"></script>
+<script>
+document.querySelectorAll('canvas.thumb').forEach(c => SmartCam.mount(c, {name: c.dataset.name, seed: +c.dataset.seed, static: true, offline: c.dataset.off === '1', time: 14 * 3600, objects: 4}));
+document.querySelectorAll('.star').forEach(b => b.onclick = async () => { try { const r = await fetch('/smart/camera/' + b.dataset.id + '/fav', {method: 'POST', headers: {'X-Requested-With': 'fetch', 'X-CSRF-Token': window.CSRF}}); const j = await r.json();
+  if (j.ok) { b.classList.toggle('on', j.fav); b.textContent = j.fav ? '★' : '☆'; } } catch (e) {} });
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}Телеметрия{% endblock %}
+{% block content %}
+<h1>📊 Телеметрия</h1><p class="sub"><a href="{{ url_for('smart.index') }}">← Умный дом</a> / коммунальные ресурсы квартиры</p>
+{% include "_smart_banner.html" %}
+<div class="demo-banner" style="background:var(--warn-bg)">📊 <b>Счётчики не подключены.</b> Показания и история потребления сгенерированы для демонстрации — это не данные ваших приборов учёта.</div>
+<div class="smartgrid">
+{% for s in summary %}<a class="card scard {{ 'sel' if s.kind == kind }}" href="{{ url_for('smart.telemetry', kind=s.kind, period=period) }}" style="text-decoration:none">
+  <div class="row"><div class="sicon">{{ s.icon }}</div><span class="tag {{ 'high' if s.level == 'over' else 'work' if s.level == 'warn' else 'done' }}">{{ 'Превышение' if s.level == 'over' else 'Близко к лимиту' if s.level == 'warn' else 'В норме' }}</span></div>
+  <h3 class="h">{{ s.name }}</h3><div><small class="mut">Показание счётчика</small><br><b style="font-size:20px">{{ s.reading }}</b> {{ s.unit }}</div>
+  <small class="mut">Сегодня: {{ s.today }} {{ s.unit }} · за месяц: {{ s.month }} из {{ s.limit_txt }}</small>
+  <div class="pbar full {{ s.level }}"><i style="width:{{ [s.share, 100]|min }}%"></i></div></a>{% endfor %}
+</div>
+<div class="card"><div class="row"><h3 class="h">{{ name }}: потребление, {{ unit }}</h3>
+  <div class="seg"><a class="btn {{ 'dark' if period == 'week' else 'soft-btn' }}" href="{{ url_for('smart.telemetry', kind=kind, period='week') }}">Неделя</a><a class="btn {{ 'dark' if period == 'month' else 'soft-btn' }}" href="{{ url_for('smart.telemetry', kind=kind, period='month') }}">Месяц</a></div></div>
+  <div class="chart">{{ chart|safe }}</div>
+  <p class="mut"><small>За период: <b>{{ total }}</b> {{ unit }} · в среднем <b>{{ avg }}</b> {{ unit }} в сутки. Красные столбцы — сутки выше нормы (месячный лимит ÷ 30).</small></p></div>
+<div class="two eq">
+  <div class="card"><h3 class="h">История потребления (14 суток)</h3><table><tr><th>Дата</th><th>{{ unit }}</th></tr>
+    {% for day, v in table %}<tr><td>{{ day[8:] }}.{{ day[5:7] }}.{{ day[:4] }}</td><td>{{ '%.2f' % v if kind != 'heat' else '%.3f' % v }}</td></tr>{% endfor %}</table></div>
+  <div class="card"><h3 class="h">Лимит и предупреждения</h3>
+    <form method="post" action="{{ url_for('smart.telemetry_limit') }}" class="rform" style="flex-direction:row;flex-wrap:wrap;align-items:end"><input type="hidden" name="kind" value="{{ kind }}">
+      <label>Месячный лимит, {{ unit }}<input name="monthly" value="{{ limit }}" inputmode="decimal" style="width:130px"></label><button class="btn dark">Сохранить</button></form>
+    <p class="mut"><small>При достижении 90% лимита придёт предупреждение, при превышении — уведомление (раздел «Ресурсы» в центре уведомлений).</small></p><hr>
+    <form method="post" action="{{ url_for('smart.telemetry_spike') }}"><input type="hidden" name="kind" value="{{ kind }}"><button class="btn soft-btn">⚡ Демо: имитировать скачок потребления</button></form>
+    <p class="mut"><small>Первое нажатие доводит месяц до 95% лимита, второе — до 110%.</small></p></div>
+</div>
+{% endblock %}

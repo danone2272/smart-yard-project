@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Пользователи{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Пользователи и мастера</h1><p class="sub">Блокировка жителей, выдача временных паролей, добавление мастеров</p></div>
+  <a class="btn soft-btn" href="{{ url_for('admin.backup') }}">⬇ Резервная копия базы</a></div>
+<div class="card"><table><tr><th>Имя</th><th>Логин / почта</th><th>Роль</th><th>Статус</th><th>Действия</th></tr>
+  {% for u in users %}<tr><td><b>{{ u.full_name }}</b></td><td>{{ u.login }}<br><small class="mut">{{ u.email }}</small></td>
+    <td><span class="tag {{ 'work' if u.role == 'master' else 'new' }}">{{ 'Мастер' if u.role == 'master' else 'Житель' }}</span></td>
+    <td>{% if u.blocked %}<span class="tag high">Заблокирован</span>{% elif u.must_change %}<small class="mut">ждёт смены пароля</small>{% else %}<span class="tag done">Активен</span>{% endif %}</td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      <form method="post" action="{{ url_for('admin.user_reset', uid=u.id) }}" onsubmit="return confirm('Выдать временный пароль пользователю {{ u.login }}?')"><button class="btn soft-btn">Сбросить пароль</button></form>
+      {% if u.role == 'resident' %}<form method="post" action="{{ url_for('admin.user_block', uid=u.id) }}"><input type="hidden" name="flag" value="{{ 0 if u.blocked else 1 }}">
+        <button class="btn soft-btn">{{ 'Разблокировать' if u.blocked else 'Заблокировать' }}</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+<div class="card formcard"><h3 class="h">Добавить мастера</h3>
+  <form method="post" action="{{ url_for('admin.master_add') }}">
+    <label>Имя и фамилия<input name="name" required></label>
+    <label>Специальность<input name="specialty" placeholder="Электрик" required></label>
+    <label>Категория заявок<select name="cat">{% for c in cats %}<option>{{ c }}</option>{% endfor %}</select></label>
+    <label>Телефон<input name="phone" placeholder="+7 777 000 00 00" required></label>
+    <button class="btn dark">Создать мастера и аккаунт</button></form></div>
+{% endblock %}

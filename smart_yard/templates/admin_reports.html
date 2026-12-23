@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Отчёты мастеров{% endblock %}
+{% block content %}
+<h1>Отчёты мастеров</h1><p class="sub">Доставленные отчёты о проделанной работе ({{ items|length }})</p>
+{% for w in items %}
+<div class="card"><div class="row"><h3 class="h">Отчёт №{{ w.id }} · {{ w.master }} {% if not w.admin_read %}<span class="tag high">Новый</span>{% endif %}</h3><small class="mut">{{ w.created }}</small></div>
+  <p><a class="lnk" href="{{ url_for('requests.detail', rid=w.request_id) }}">Заявка № {{ '%04d' % w.request_id }}</a> · {{ w.title }} · <small class="mut">{{ w.addr }}</small></p>
+  <div class="reportbox">{{ w.what }}</div>
+  <dl><dt>Затрачено</dt><dd>{{ w.hours }} ч</dd><dt>Результат</dt><dd>{{ w.result_name }}</dd><dt>Материалы</dt><dd>{{ w.materials or '—' }}</dd></dl></div>
+{% else %}<div class="card"><p class="mut">Отчётов пока нет.</p></div>{% endfor %}
+{% endblock %}

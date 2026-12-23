@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Предложить новость{% endblock %}
+{% block content %}
+<h1>Предложить новость</h1><p class="sub"><a href="{{ url_for('news.index') }}">← Новости</a> / после проверки администратором она появится в ленте</p>
+<div class="card formcard">{% if errs.limit %}<p class="err">{{ errs.limit }}</p>{% endif %}
+  <form method="post" novalidate>
+    <label>Заголовок<input name="title" maxlength="120" value="{{ f.get('title', '') }}" required>{% if errs.title %}<small class="err">{{ errs.title }}</small>{% endif %}</label>
+    <label>Текст новости<textarea name="body" rows="7" maxlength="2000" placeholder="Что произошло, когда и где">{{ f.get('body', '') }}</textarea>{% if errs.body %}<small class="err">{{ errs.body }}</small>{% endif %}</label>
+    <p class="mut"><small>Новости публикуют только администраторы: ваше предложение будет проверено и одобрено или отклонено с пояснением.</small></p>
+    <button class="btn dark">Отправить на модерацию</button></form></div>
+{% endblock %}

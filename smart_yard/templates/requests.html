@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Заявки{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Заявки жителей</h1><p class="sub">От первого обращения до решённой проблемы.</p></div>
+  {% if current_user and current_user.role == 'resident' %}<a class="btn dark" href="{{ url_for('requests.new') }}">+ Подать заявку</a>
+  {% elif is_admin %}<a class="btn dark" href="{{ url_for('admin.new') }}">+ Создать заявку</a>{% endif %}</div>
+<div class="card tabs">
+  {% for key, label, n in [('', 'Все заявки', stats.total), ('new', 'Новые', stats.new), ('work', 'В работе', stats.work), ('done', 'Выполнены', stats.done)] %}
+  <a class="{{ 'on' if st == key }}" href="{{ url_for('requests.index', status=key or None, cat=cat or None, prio=prio or None, master=mname or None, q=q or None, sort=sort) }}">{{ label }} <small>{{ n }}</small></a>{% endfor %}</div>
+<div class="card">
+  <form class="filters"><input name="q" value="{{ q }}" placeholder="Найти по адресу, номеру или проблеме">
+    {% if st %}<input type="hidden" name="status" value="{{ st }}">{% endif %}
+    <select name="cat" onchange="this.form.submit()"><option value="">Все категории</option>{% for c in CATEGORIES %}<option {{ 'selected' if cat == c }}>{{ c }}</option>{% endfor %}</select>
+    <select name="prio" onchange="this.form.submit()"><option value="">Любой приоритет</option>{% for k, v in PRIORITY.items() %}<option value="{{ k }}" {{ 'selected' if prio == k }}>{{ v }}</option>{% endfor %}</select>
+    <select name="master" onchange="this.form.submit()"><option value="">Все мастера</option><option value="none" {{ 'selected' if mname == 'none' }}>Не назначен</option>{% for m in MASTERS %}<option {{ 'selected' if mname == m }}>{{ m }}</option>{% endfor %}</select>
+    <select name="sort" onchange="this.form.submit()">{% for k, v in SORTS.items() %}<option value="{{ k }}" {{ 'selected' if sort == k }}>{{ v[0] }}</option>{% endfor %}</select>
+    {% if cat or prio or mname or q %}<a class="lnk" href="{{ url_for('requests.index', status=st or None) }}">Сбросить ✕</a>{% endif %}</form>
+  <table><tr><th>№</th><th>Обращение</th><th>Адрес</th><th>Мастер</th><th>Статус</th><th>Приоритет</th></tr>
+  {% for r in items %}<tr onclick="location='{{ url_for('requests.detail', rid=r.id) }}'">
+    <td class="mut">{{ '%04d' % r.id }}</td><td><b>{{ r.title }}</b><br><small class="mut">{{ r.cat }}</small></td>
+    <td>{{ r.addr }}</td><td>{{ r.master or '' }}{% if not r.master %}<span class="mut">Не назначен</span>{% endif %}</td>
+    <td><span class="tag {{ r.status }}">{{ STATUS[r.status] }}</span>{% if r.overdue %} <span class="tag high" title="Срок выполнения по приоритету истёк">⏰</span>{% endif %}</td>
+    <td><span class="dot {{ r.prio }}">●</span> {{ PRIORITY[r.prio] }}</td></tr>{% endfor %}</table>
+  <div class="row"><small class="mut">Показано {{ first }}–{{ last }} из {{ found }} заявок</small>
+    <div class="pager">{% for n in range(1, pages + 1) %}<a class="{{ 'on' if n == page }}" href="{{ url_for('requests.index', status=st or None, q=q or None, cat=cat or None, prio=prio or None, master=mname or None, sort=sort, page=n) }}">{{ n }}</a>{% endfor %}</div></div></div>
+{% endblock %}

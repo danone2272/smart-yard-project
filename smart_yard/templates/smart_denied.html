@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Умный дом{% endblock %}
+{% block content %}
+{% include "_smart_banner.html" %}
+<div class="card formcard" style="text-align:center;margin:30px auto"><div style="font-size:48px">🏠</div><h2>Раздел для жителей</h2>
+  <p class="mut">Эта функция привязана к квартире жителя (домофон, автомобили, счётчики), поэтому доступна после входа как житель.</p>
+  <a class="btn dark" href="{{ url_for('smart.index') }}">← В «Умный дом»</a></div>
+{% endblock %}

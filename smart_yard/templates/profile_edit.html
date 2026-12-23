@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Редактирование профиля{% endblock %}
+{% block content %}
+<h1>Редактирование профиля</h1><p class="sub"><a href="{{ url_for('profile.index') }}">← Мой профиль</a></p>
+<div class="two eq">
+  <div class="card formcard"><h3 class="h">Личные данные</h3>
+    <form method="post" novalidate><input type="hidden" name="action" value="profile">
+      <label>Имя и фамилия<input name="full_name" value="{{ f.full_name }}" required>{% if perr.full_name %}<small class="err">{{ perr.full_name }}</small>{% endif %}</label>
+      <label>Почта<input name="email" type="email" value="{{ f.email }}" required>{% if perr.email %}<small class="err">{{ perr.email }}</small>{% endif %}</label>
+      <label>Логин<input name="login" value="{{ f.login }}" required>{% if perr.login %}<small class="err">{{ perr.login }}</small>{% endif %}</label>
+      <button class="btn dark">Сохранить изменения</button></form></div>
+  <div class="card formcard"><h3 class="h">Смена пароля</h3>
+    <form method="post" novalidate><input type="hidden" name="action" value="password">
+      <label>Старый пароль<input name="old_password" type="password" required>{% if werr.old_password %}<small class="err">{{ werr.old_password }}</small>{% endif %}</label>
+      <label>Новый пароль (от 8 символов, буквы и цифры)<input name="password" type="password" required>{% if werr.password %}<small class="err">{{ werr.password }}</small>{% endif %}</label>
+      <label>Повторите новый пароль<input name="password2" type="password" required>{% if werr.password2 %}<small class="err">{{ werr.password2 }}</small>{% endif %}</label>
+      <button class="btn dark">Изменить пароль</button></form></div>
+</div>
+<div class="card formcard"><h3 class="h">Уведомления на почту</h3>
+  <p class="mut"><small>Дублировать уведомления письмом на {{ u.email }} (работает, если администратор настроил почтовый сервер).</small></p>
+  <form method="post"><input type="hidden" name="action" value="prefs"><label style="flex-direction:row;gap:8px;align-items:center">
+    <input type="checkbox" name="email_notify" value="1" {{ 'checked' if u.email_notify }} style="width:auto"> Присылать письма</label>
+  <button class="btn dark">Сохранить</button></form></div>
+{% endblock %}

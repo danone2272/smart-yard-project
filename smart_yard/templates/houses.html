@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Дома{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Дома под заботой</h1><p class="sub">Информация о домах, жителях и обслуживании.</p></div>
+  <a class="btn dark" href="{{ url_for('houses.new') }}">+ Добавить дом в систему</a></div>
+<div class="cards">{% for h in houses %}
+  <div class="card"><h3 class="h">{{ h.address }}</h3>
+    <p class="mut">Квартир: {{ h.apartments }} &nbsp;|&nbsp; Подъездов: {{ h.entrances }}</p>
+    <p>Активных заявок: <b>{{ h.active }}</b></p>
+    <a class="btn soft-btn wide" href="{{ url_for('requests.index', q=h.address) }}">Подробнее о доме ↗</a>
+    {% if is_admin %}<div class="acts"><a class="lnk" href="{{ url_for('houses.edit', hid=h.id) }}">Изменить</a>
+      <form method="post" action="{{ url_for('houses.delete', hid=h.id) }}" onsubmit="return confirm('Удалить дом?')"><button class="link danger">Удалить</button></form></div>{% endif %}</div>
+{% endfor %}</div>
+{% endblock %}

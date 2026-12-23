@@ -1,0 +1,7 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/static/manifest.json"><link rel="apple-touch-icon" href="/static/icon-192.png"><link rel="stylesheet" href="/static/style.css"><title>Скачать «Умный двор»</title>
+<body><div class="card" style="max-width:520px;margin:24px auto"><h1>Умный двор</h1>
+{% if has_exe %}<p><a class="btn dark" href="/download/windows">Скачать для Windows</a></p>{% else %}<p>Версия для Windows ещё не собрана.</p>{% endif %}
+<p><b>Android (Chrome):</b> меню ⋮ → «Установить приложение» или «Добавить на главный экран».</p>
+<p><b>iPhone (Safari):</b> «Поделиться» → «На экран Домой».</p><p><a href="/login">Открыть в браузере</a></p></div>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')</script></body></html>

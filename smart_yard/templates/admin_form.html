@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}{{ 'Заявка № %04d' % r.id if r else 'Новая заявка' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Редактирование № %04d' % r.id if r else 'Новая заявка' }}</h1><p class="sub"><a href="{{ url_for('admin.index') }}">← К списку</a></p>
+<form method="post" class="card form">
+  <label>Проблема<input name="title" required value="{{ r.title if r }}"></label>
+  <label>Категория<input name="cat" value="{{ r.cat if r }}" placeholder="Освещение"></label>
+  <label>Адрес<input name="addr" value="{{ r.addr if r }}" placeholder="Жиембет Жырау, 2"></label>
+  <label>Срок<input name="due" value="{{ r.due if r }}" placeholder="До 10 ноября"></label>
+  <label>Мастер<select name="master"><option value="">Не назначен</option>
+    {% for m in MASTERS %}<option {{ 'selected' if r and r.master == m }}>{{ m }}</option>{% endfor %}</select></label>
+  <label>Статус<select name="status">{% for k, v in STATUS.items() %}<option value="{{ k }}" {{ 'selected' if r and r.status == k }}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Приоритет<select name="prio">{% for k, v in PRIORITY.items() %}<option value="{{ k }}" {{ 'selected' if (r and r.prio == k) or (not r and k == 'mid') }}>{{ v }}</option>{% endfor %}</select></label>
+  <label class="full">Описание<textarea name="text" rows="4">{{ r.text if r }}</textarea></label>
+  <button class="btn dark">Сохранить</button></form>
+{% endblock %}

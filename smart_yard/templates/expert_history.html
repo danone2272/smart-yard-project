@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}История оценок{% endblock %}
+{% block content %}
+<div class="row"><div><h1>История экспертных оценок</h1><p class="sub"><a href="{{ url_for('expert.index') }}">← К экспертной оценке</a></p></div></div>
+<div class="card"><form class="filters"><input name="q" value="{{ q }}" placeholder="Поиск по заключению, заявке или адресу">
+  <label>с <input type="date" name="date_from" value="{{ date_from }}"></label><label>по <input type="date" name="date_to" value="{{ date_to }}"></label>
+  <button class="btn">Найти</button>{% if q or date_from or date_to %}<a class="lnk" href="{{ url_for('expert.history') }}">Сбросить ✕</a>{% endif %}</form>
+<table><tr><th>№</th><th>Дата</th><th>Заключение</th><th>W</th><th></th></tr>
+{% for s in sessions %}<tr><td class="mut">{{ s.id }}</td><td>{{ s.created_at }}</td><td><small>{{ s.conclusion }}</small></td><td>{{ '%.2f'|format(s.kendall_w) }}</td>
+  <td class="acts"><a class="lnk" href="{{ url_for('expert.view', sid=s.id) }}">Открыть</a>
+  <form method="post" action="{{ url_for('expert.delete', sid=s.id) }}" onsubmit="return confirm('Удалить запись?')"><button class="link danger">Удалить</button></form></td></tr>
+{% else %}<tr><td colspan="5" class="mut">{{ 'Ничего не найдено.' if q or date_from or date_to else 'Сохранённых оценок пока нет.' }}</td></tr>{% endfor %}</table></div>
+{% endblock %}

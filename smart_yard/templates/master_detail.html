@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_review.html" import review, review_form, login_hint with context %}
+{% block title %}{{ m.name }}{% endblock %}
+{% block content %}
+<h1>{{ m.name }}</h1><p class="sub"><a href="{{ url_for('masters.index') }}">← Все мастера</a> / {{ m.specialty }}</p>
+<div class="two d">
+  <div class="card"><h3 class="h">Отзывы ({{ reviews|length }})</h3>
+    {% for v in reviews %}{{ review(v, request.path) }}{% else %}<p class="mut">Пока нет отзывов — будьте первым.</p>{% endfor %}</div>
+  <div>
+    <div class="card"><p class="mst {{ 'free' if m.status == 'Свободен' else 'busy' }}">● {{ m.status }}</p>
+      <p>📞 {{ m.phone }}</p>
+      <small class="mut">Выполнено: {{ m.completed }} &nbsp;|&nbsp; <span class="stars">⭐ {{ m.rating }}</span></small></div>
+    <div class="card">
+      {% if can_review %}{{ review_form(url_for('reviews.for_master', mid=m.id), 'Оставить отзыв о мастере') }}
+      {% elif current_user %}<p class="mut">Вы уже оставили отзыв этому мастеру.</p>
+      {% else %}{{ login_hint() }}{% endif %}</div>
+  </div></div>
+{% endblock %}

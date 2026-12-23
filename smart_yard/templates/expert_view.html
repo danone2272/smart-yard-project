@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Оценка №{{ res.id }}{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Экспертная оценка №{{ res.id }}</h1><p class="sub"><a href="{{ url_for('expert.history') }}">← К истории</a> · {{ res.created_at }}</p></div></div>
+{% include "_expert_result.html" %}
+{% endblock %}

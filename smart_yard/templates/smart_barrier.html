@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block title %}Умный шлагбаум{% endblock %}
+{% block content %}
+<h1>🚧 Умный шлагбаум</h1><p class="sub"><a href="{{ url_for('smart.index') }}">← Умный дом</a> / {{ b.name }}</p>
+{% include "_smart_banner.html" %}
+<div class="two d">
+  <div class="card"><div class="bstate {{ b.state }}" id="bstate"><span class="bicon">🚧</span><div><small class="mut">Текущее состояние</small><br><b id="btext">{{ 'Открыт' if b.state == 'open' else 'Закрыт' }}</b></div></div>
+    {% if can_control %}<div class="acts" style="gap:8px;margin-top:14px"><button class="btn dark" id="bopen">⬆ Открыть шлагбаум</button><button class="btn soft-btn" id="bclose">⬇ Закрыть шлагбаум</button></div>
+    {% else %}<p class="mut">Управление доступно жителям и администратору.</p>{% endif %}
+    <p class="mut"><small>При проезде разрешённого автомобиля шлагбаум закрывается сам через {{ 10 }} секунд.</small></p>
+    <hr><h3 class="h">Имитация проезда автомобиля (демо)</h3>
+    <form method="post" action="{{ url_for('smart.barrier_simulate') }}" style="display:flex;gap:6px;flex-wrap:wrap">
+      <input name="plate" placeholder="123ABC01" maxlength="12" required style="width:130px">
+      <select name="direction"><option value="in">Въезд</option><option value="out">Выезд</option></select><button class="btn soft-btn">Подъехать к шлагбауму</button></form>
+    {% if can_report %}<div style="margin-top:12px"><a class="btn soft-btn" href="{{ report_link('Шлагбаум и парковка', 'Неисправность шлагбаума', 'Опишите, что с шлагбаумом: не открывается, не закрывается, не распознаёт номер.') }}">Сообщить о неисправности шлагбаума</a></div>{% endif %}</div>
+  <div class="card"><h3 class="h">{{ 'Мои автомобили' if resident else 'Автомобили жителей (список разрешённых)' }}</h3>
+    {% if resident %}<form method="post" action="{{ url_for('smart.barrier_car_add') }}" class="rform" style="flex-direction:row;flex-wrap:wrap;align-items:end">
+      <label>Гос. номер<input name="plate" placeholder="123ABC01" maxlength="12" required style="width:130px"></label><label style="flex:1;min-width:120px">Марка (необязательно)<input name="model" maxlength="40"></label><button class="btn dark">Добавить</button></form>
+      <p class="mut"><small>До {{ MAX_CARS }} автомобилей. Формат: 3 цифры, 2–3 буквы, 2 цифры региона.</small></p>{% endif %}
+    {% for c in cars %}<div class="thread"><div><b class="plate">{{ c.plate }}</b>{% if c.model %} · {{ c.model }}{% endif %}{% if not resident %}<br><small class="mut">{{ c.owner }}</small>{% endif %}</div>
+      <form method="post" action="{{ url_for('smart.barrier_car_remove', cid=c.id) }}"><button class="btn soft-btn">Удалить</button></form></div>
+    {% else %}<p class="mut">Автомобилей пока нет.</p>{% endfor %}
+    {% if resident %}<hr><h3 class="h">Гостевой пропуск</h3>
+      <form method="post" action="{{ url_for('smart.barrier_guest') }}" class="rform" style="flex-direction:row;flex-wrap:wrap;align-items:end">
+        <label style="flex:1;min-width:110px">Имя гостя<input name="name" maxlength="40" required></label><label>Номер<input name="plate" placeholder="777AAA01" maxlength="12" required style="width:120px"></label>
+        <label>Срок<select name="hours"><option value="1">1 час</option><option value="4">4 часа</option><option value="24" selected>24 часа</option><option value="72">3 суток</option></select></label><button class="btn dark">Выдать</button></form>
+      {% for g in guests %}<div class="thread"><div><b>{{ g.name }}</b> · <b class="plate">{{ g.plate }}</b><br><small class="mut">до {{ g.until }}{% if g.expired %} · <span class="danger">истёк</span>{% endif %}</small></div>
+        <form method="post" action="{{ url_for('smart.barrier_guest_revoke', pid=g.id) }}"><button class="btn soft-btn">Отозвать</button></form></div>{% else %}<p class="mut">Гостевых пропусков нет.</p>{% endfor %}{% endif %}</div>
+</div>
+<div class="card"><h3 class="h">История въездов, выездов и управления</h3><table><tr><th>Время</th><th>Событие</th><th>Автомобиль / детали</th></tr>
+  {% for h in history %}<tr><td class="mut">{{ h.time }}</td><td>{{ h.title }}</td><td>{{ h.plate or h.details }}</td></tr>{% else %}<tr><td colspan="3" class="mut">Событий пока нет — попробуйте имитацию проезда.</td></tr>{% endfor %}</table></div>
+<script>
+const H = {'X-Requested-With': 'fetch', 'X-CSRF-Token': window.CSRF}; const el = document.getElementById('bstate'), tx = document.getElementById('btext');
+function show(s) { el.className = 'bstate ' + s; tx.textContent = s === 'open' ? 'Открыт' : 'Закрыт'; }
+async function poll() { try { const j = await (await fetch("{{ url_for('smart.barrier_state') }}")).json(); show(j.state); } catch (e) {} }
+async function setState(s) { const fd = new FormData(); fd.append('state', s); try { const j = await (await fetch("{{ url_for('smart.barrier_set') }}", {method: 'POST', body: fd, headers: H})).json(); if (j.ok) show(j.state); } catch (e) {} }
+const bo = document.getElementById('bopen'), bc = document.getElementById('bclose'); if (bo) { bo.onclick = () => setState('open'); bc.onclick = () => setState('closed'); }
+setInterval(poll, 2000);
+</script>
+{% endblock %}

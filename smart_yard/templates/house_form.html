@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}{{ 'Изменить дом' if edit else 'Новый дом' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Изменить дом' if edit else 'Новый дом' }}</h1><p class="sub"><a href="{{ url_for('houses.index') }}">← К списку домов</a></p>
+<form method="post" class="card form">
+  {% if err %}<p class="err full">{{ err }}</p>{% endif %}
+  <label class="full">Адрес<input name="address" required value="{{ f.get('address', '') }}" placeholder="Жиембет Жырау, 10"></label>
+  <label>Квартир<input name="apartments" type="number" min="1" required value="{{ f.get('apartments', 144) }}"></label>
+  <label>Подъездов<input name="entrances" type="number" min="1" required value="{{ f.get('entrances', 4) }}"></label>
+  <button class="btn dark">{{ 'Сохранить' if edit else 'Добавить' }}</button></form>
+{% endblock %}

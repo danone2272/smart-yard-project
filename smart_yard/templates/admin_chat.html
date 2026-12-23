@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Переписка{% endblock %}
+{% block content %}
+<h1>Переписка: {{ resident.full_name }} ↔ {{ r.master or 'мастер не назначен' }}</h1>
+<p class="sub"><a href="{{ url_for('admin.chats') }}">← Все переписки</a> / <a href="{{ url_for('requests.detail', rid=r.id) }}">заявка № {{ '%04d' % r.id }}</a> · {{ r.title }}</p>
+<div class="card chatbox">
+  <div class="msgs" style="height:auto;max-height:520px">
+    {% for m in messages %}<div class="msg {{ 'other' if m.role == 'resident' else 'me' }}"><small>{{ m.author }} · {{ '🔧 мастер' if m.role == 'master' else 'житель' }} · {{ m.date[8:10] }}.{{ m.date[5:7] }} {{ m.time }}</small><div>{{ m.text }}</div></div>
+    {% else %}<div class="empty">Сообщений пока нет.</div>{% endfor %}
+  </div>
+  <small class="mut">Только просмотр. <a class="lnk" href="{{ url_for('admin.chat_view', rid=r.id, uid=resident.id) }}">Обновить</a></small>
+</div>
+{% endblock %}

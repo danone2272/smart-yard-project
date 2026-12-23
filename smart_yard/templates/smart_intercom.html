@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% block title %}Умный домофон{% endblock %}
+{% block content %}
+<h1>📞 Умный домофон</h1><p class="sub"><a href="{{ url_for('smart.index') }}">← Умный дом</a> / вызовы, открытие двери, гостевой доступ</p>
+{% include "_smart_banner.html" %}
+<div class="two d">
+  <div class="card callbox" id="callbox">
+    <div id="idle"><h3 class="h">Нет входящих вызовов</h3><p class="mut">Оборудование не подключено, поэтому вызов можно имитировать.</p>
+      <div class="acts" style="gap:8px;flex-wrap:wrap"><button class="btn dark" id="simulate">📞 Имитировать входящий вызов (демо)</button><button class="btn soft-btn" id="openbtn">🚪 Открыть дверь подъезда</button></div></div>
+    <div id="active" hidden><div class="ring" id="ringtitle"></div>
+      <div class="camwrap"><canvas id="cam" width="640" height="360"></canvas></div>
+      <p class="mut" id="timer"></p>
+      <div class="acts" style="gap:8px;flex-wrap:wrap"><button class="btn dark" id="answer">✓ Принять вызов</button><button class="btn dark" id="open">🚪 Открыть дверь</button><button class="btn soft-btn danger" id="decline">Отклонить</button><button class="btn soft-btn" id="end" hidden>Завершить</button></div></div>
+    <p class="err" id="msg"></p>
+    <div style="margin-top:12px">{% if can_report %}<a class="btn soft-btn" href="{{ report_link('Домофон', 'Неисправность домофона', 'Опишите, что именно не работает: не открывается дверь, нет звука или изображения.') }}">Сообщить о неисправности домофона</a>{% endif %}</div>
+  </div>
+  <div class="card"><h3 class="h">Гостевой доступ</h3>
+    <form method="post" action="{{ url_for('smart.intercom_guest') }}" class="rform" style="flex-direction:row;flex-wrap:wrap;align-items:end">
+      <label style="flex:1;min-width:140px">Имя гостя<input name="name" maxlength="40" required></label>
+      <label>Срок<select name="hours"><option value="1">1 час</option><option value="4">4 часа</option><option value="24" selected>24 часа</option><option value="72">3 суток</option></select></label>
+      <button class="btn dark">Создать код</button></form>
+    {% for g in guests %}<div class="thread"><div><b>{{ g.name }}</b> · код <code>{{ g.code }}</code><br><small class="mut">действует до {{ g.until }}{% if g.expired %} · <span class="danger">истёк</span>{% endif %}</small></div>
+      <form method="post" action="{{ url_for('smart.intercom_guest_revoke', pid=g.id) }}"><button class="btn soft-btn">Отозвать</button></form></div>
+    {% else %}<p class="mut">Гостевых кодов нет.</p>{% endfor %}
+    <hr><form method="post" action="{{ url_for('smart.intercom_guest_check') }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><small class="mut">Демо: гость вводит код у домофона</small>
+      <input name="code" inputmode="numeric" maxlength="6" placeholder="6 цифр" style="width:110px"><button class="btn soft-btn">Ввести код</button></form></div>
+</div>
+<div class="two eq">
+  <div class="card"><h3 class="h">История вызовов</h3><table><tr><th>Время</th><th>Посетитель</th><th>Итог</th></tr>
+    {% for c in calls %}<tr><td class="mut">{{ c.time }}</td><td>{{ c.visitor }}</td><td>{{ c.status_name }}</td></tr>{% else %}<tr><td colspan="3" class="mut">Вызовов ещё не было</td></tr>{% endfor %}</table></div>
+  <div class="card"><h3 class="h">История открытий двери</h3><table><tr><th>Время</th><th>Способ</th></tr>
+    {% for d in doors if d.event == 'open' %}<tr><td class="mut">{{ d.time }}</td><td>{{ d.details }}</td></tr>{% else %}<tr><td colspan="2" class="mut">Открытий ещё не было</td></tr>{% endfor %}</table></div>
+</div>
+<script src="{{ url_for('static', filename='smartcam.js') }}"></script>
+<script>
+const URL_STATE = "{{ url_for('smart.intercom_state') }}", URL_SIM = "{{ url_for('smart.intercom_simulate') }}", URL_OPEN = "{{ url_for('smart.intercom_open') }}", URL_CALL = "{{ url_for('smart.intercom') }}/call/";
+const H = {'X-Requested-With': 'fetch', 'X-CSRF-Token': window.CSRF};
+let cur = null, cam = null, left = 0; const $ = id => document.getElementById(id);
+async function post(url) { try { const r = await fetch(url, {method: 'POST', headers: H}); return await r.json(); } catch (e) { return {ok: false, message: 'Нет связи'}; } }
+function render() {
+  const c = cur; $('idle').hidden = !!c; $('active').hidden = !c; if (!c) { if (cam) { cam.destroy(); cam = null; } return; }
+  if (!cam) cam = SmartCam.mount($('cam'), {name: 'Камера домофона', seed: c.id * 13 + 5, visitor: true, objects: 2});
+  $('ringtitle').textContent = (c.status === 'ringing' ? '📞 Входящий вызов: ' : '🗣 Разговор: ') + c.visitor;
+  $('answer').hidden = c.status !== 'ringing'; $('decline').hidden = c.status !== 'ringing'; $('end').hidden = c.status !== 'answered'; left = c.seconds_left || 0;
+  $('callbox').classList.toggle('ringing', c.status === 'ringing');
+}
+function apply(c) { const prev = cur; cur = c; render(); if (prev && !c) setTimeout(() => location.reload(), 300); }
+async function refresh() { try { const j = await (await fetch(URL_STATE, {headers: H})).json(); if (JSON.stringify(j.call) !== JSON.stringify(cur)) apply(j.call); } catch (e) {} }
+async function act(action) { if (!cur) return; const j = await post(URL_CALL + cur.id + '/' + action); $('msg').textContent = j.ok ? '' : (j.message || ''); if (j.call !== undefined) apply(j.call); else refresh(); if (action === 'open' && j.ok) $('msg').textContent = j.message; }
+$('simulate').onclick = async () => { const j = await post(URL_SIM); if (j.call) apply(j.call); else $('msg').textContent = 'Вызов уже идёт'; };
+$('openbtn').onclick = async () => { const j = await post(URL_OPEN); $('msg').textContent = j.message || ''; if (j.ok) setTimeout(() => location.reload(), 600); };
+$('answer').onclick = () => act('answer'); $('decline').onclick = () => act('decline'); $('open').onclick = () => act('open'); $('end').onclick = () => act('end');
+setInterval(() => { if (cur && cur.status === 'ringing') { left = Math.max(0, left - 1); $('timer').textContent = 'Вызов закончится через ' + left + ' с (если не принять — будет пропущен)'; } else $('timer').textContent = ''; }, 1000);
+{% if call %}apply({{ {'id': call.id, 'visitor': call.visitor, 'status': call.status, 'seconds_left': call.seconds_left}|tojson }});{% endif %}
+setInterval(refresh, 2000);
+</script>
+{% endblock %}

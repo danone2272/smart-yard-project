@@ -1,0 +1,13 @@
+{% extends "auth_base.html" %}{% block title %}Вход{% endblock %}{% block h %}Вход в систему{% endblock %}
+{% block body %}
+{% if err %}<p class="err">{{ err }}</p>{% endif %}
+<form method="post">
+  <label>Логин или почта<input name="ident" value="{{ ident }}" required autofocus></label>
+  <label>Пароль<input name="password" type="password" required></label>
+  <button class="btn dark wide" style="margin:0">Войти</button>
+</form>
+<p class="authlinks"><a href="{{ url_for('auth.forgot') }}">Забыли пароль?</a><a href="{{ url_for('auth.register') }}">Регистрация</a></p>
+<p class="authlinks"><a href="{{ url_for('auth.master_login') }}">Вход для мастера →</a></p>
+<p class="authlinks"><a href="/download">Установить приложение</a></p>
+<p class="authlinks"><a href="{{ url_for('admin.login') }}">Вход для администратора →</a></p>
+{% endblock %}

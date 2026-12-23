@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Новости{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Новости двора</h1><p class="sub">События, объявления и работы в вашем комплексе</p></div>
+  <div class="acts" style="gap:8px;flex-wrap:wrap">
+    {% if can_propose %}<a class="btn dark" href="{{ url_for('news.propose') }}">+ Предложить новость</a>{% endif %}
+    {% if is_admin %}<a class="btn dark" href="{{ url_for('admin.news_admin') }}">✎ Создать новость{% if pending %} · на модерации: {{ pending }}{% endif %}</a>{% endif %}</div></div>
+{% for n in items %}<article class="card newscard"><div class="row"><h3 class="h" style="margin:0">{{ n.title }}</h3><small class="mut">{{ n.published }}</small></div>
+  <p style="white-space:pre-line">{{ n.body }}</p>
+  <small class="mut">{% if n.author %}Предложил(а): {{ n.author }} · одобрено администратором{% else %}Администрация двора{% endif %}</small></article>
+{% else %}<div class="card"><p class="mut">Новостей пока нет. {% if can_propose %}Вы можете предложить первую!{% endif %}</p></div>{% endfor %}
+{% if mine %}<div class="card"><h3 class="h">Мои предложенные новости</h3>
+  {% for n in mine %}<div class="thread"><div><b>{{ n.title }}</b>{% if n.status == 'rejected' and n.reject_reason %}<br><small class="danger">Причина отклонения: {{ n.reject_reason }}</small>{% endif %}<br><small class="mut">{{ n.created }}</small></div>
+    <span class="tag {{ 'done' if n.status == 'approved' else 'high' if n.status == 'rejected' else 'new' }}">{{ n.status_name }}</span></div>{% endfor %}</div>{% endif %}
+{% endblock %}

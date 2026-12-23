@@ -1,0 +1,50 @@
+<!doctype html><html lang="ru" data-theme="{{ theme }}" data-admin="{{ '1' if is_admin else '' }}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<script>window.CSRF="{{ csrf_token }}"</script><link rel="manifest" href="/static/manifest.json"><link rel="apple-touch-icon" href="/static/icon-192.png"><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js")</script>
+<title>{% block title %}{% endblock %} · Умный двор</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+<aside class="side">
+  <div class="logo"><span class="lg">⌂</span><b>Умный двор</b></div><small class="mut">ПРОСТРАНСТВО ДЛЯ ЖИЗНИ</small>
+  <small class="sec">УПРАВЛЕНИЕ</small>
+  <nav>{% for ep, label in NAV %}
+    <a href="{{ url_for(ep + '.index') }}" class="{{ 'on' if request.blueprint == ep }}">{{ label }}
+    {% if ep == 'requests' %}<span class="badge">{{ badge }}</span>{% endif %}</a>
+  {% endfor %}</nav>
+  {% if is_admin %}
+  <small class="sec">ИНСТРУМЕНТЫ</small>
+  <nav class="tools">
+    <a href="{{ url_for('app_tool', name='ai') }}" class="ai"><span>🤖 ИИ-помощник</span><span class="badge">AI</span></a>
+    <a href="{{ url_for('app_tool', name='db') }}"><span>🗄 База данных</span></a>
+    <a href="{{ url_for('admin.chats') }}" class="{{ 'on' if request.endpoint in ('admin.chats', 'admin.chat_view') }}"><span>💬 Переписки</span></a>
+    <a href="{{ url_for('admin.news_admin') }}" class="{{ 'on' if request.endpoint == 'admin.news_admin' }}"><span>📰 Модерация новостей</span>{% if news_pending %}<span class="badge">{{ news_pending }}</span>{% endif %}</a>
+    <a href="{{ url_for('export.index') }}" class="{{ 'on' if request.blueprint == 'export' }}"><span>📤 Экспорт отчётов</span></a>
+    <a href="{{ url_for('admin.users') }}" class="{{ 'on' if request.endpoint == 'admin.users' }}"><span>👥 Пользователи</span></a>
+    <a href="{{ url_for('admin.visits') }}" class="{{ 'on' if request.endpoint == 'admin.visits' }}"><span>📅 График визитов</span></a>
+    <a href="{{ url_for('admin.audit_log') }}" class="{{ 'on' if request.endpoint == 'admin.audit_log' }}"><span>📜 Журнал действий</span></a>
+  </nav>
+  {% endif %}
+  <div class="help"><b>Рядом, если нужно</b><p>Поможем с любым вопросом</p><a href="{% if current_user and current_user.role == 'resident' %}{{ url_for('requests.new') }}{% else %}{{ url_for('news.index') }}{% endif %}">{{ 'Написать в поддержку ↗' if current_user and current_user.role == 'resident' else 'Новости двора ↗' }}</a></div>
+  <small class="mut">УК «Наш квартал»<br>Демонстрационный проект</small>
+</aside>
+<main>
+  <header><div class="hl"><button type="button" class="backbtn" onclick="history.back()" title="Назад" aria-label="Назад">←</button>
+      <div><b>ЖК «Жиембет»</b><br><small class="mut">Астана / Управляющая компания</small></div></div>
+    <form action="{{ url_for('requests.index') }}"><input name="q" placeholder="Поиск по проекту"></form>
+    <div class="acts">
+      <form method="post" action="{{ url_for('profile.theme') }}" class="themeform"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+        <button class="user themebtn" title="Сменить тему оформления">{{ '🌙 Тёмная тема' if theme == 'light' else '☀️ Светлая тема' }}</button></form>
+      {% if current_user or is_admin %}<a class="user" href="{{ url_for('notifications.index') }}" title="Уведомления">🔔{% if notif_unread %} <span class="badge2">{{ notif_unread }}</span>{% endif %}</a>{% endif %}
+      {% if current_user %}<a class="user" href="{{ url_for('profile.index') }}">👤 {{ current_user.full_name }}{% if msg_unread %} <span class="badge2" title="Непрочитанные сообщения">{{ msg_unread }}</span>{% endif %}</a>
+        {% if current_user.role == 'master' %}<a class="user" href="{{ url_for('cabinet.index') }}">Кабинет мастера</a>{% endif %}{% endif %}
+      {% if is_admin %}<a class="user" href="{{ url_for('admin.chats') }}">💬 Переписки</a>
+        <a class="user" href="{{ url_for('admin.reports') }}">📋 Отчёты{% if reports_unread %} <span class="badge2">{{ reports_unread }}</span>{% endif %}</a>
+        <a class="user" href="{{ url_for('admin.index') }}">Админ-панель</a>
+      {% elif not current_user %}<a class="user" href="{{ url_for('admin.login') }}">Администратор</a>{% endif %}
+      <a class="user" href="{{ url_for('auth.logout') }}">Выйти</a></div></header>
+  <section class="page">
+    {% if admin_default_pw %}<div class="flash error">⚠ Пароль администратора не менялся (используется пароль по умолчанию). <a class="lnk" href="{{ url_for('admin.password') }}">Сменить пароль →</a></div>{% endif %}
+    {% for c, m in get_flashed_messages(with_categories=true) if c in ['ok', 'error'] %}<div class="flash {{ c }}">{{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}</section>
+</main>
+<script src="{{ url_for('static', filename='csrf.js') }}"></script><script src="{{ url_for('static', filename='ui.js') }}"></script></body></html>

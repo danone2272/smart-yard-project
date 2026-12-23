@@ -1,0 +1,22 @@
+{% macro review(v, back) %}
+<div class="review"><div class="row"><b>{{ v.author }}</b><span class="stars">{{ v.rating|stars }}</span></div>
+  <small class="mut">{{ v.created }} · {% if v.request_id %}о работе по заявке № {{ '%04d' % v.request_id }}{% else %}о мастере{% endif %}</small>
+  <p>{{ v.text }}</p>
+  {% if is_admin or (current_user and current_user.id == v.user_id) %}
+  <form method="post" action="{{ url_for('reviews.delete', review_id=v.id) }}" onsubmit="return confirm('Удалить отзыв?')">
+    <input type="hidden" name="back" value="{{ back }}"><button class="link danger">Удалить</button></form>{% endif %}</div>
+{% endmacro %}
+
+{% macro review_form(action, title) %}
+<form method="post" action="{{ action }}" class="rform"><h4 style="margin:0">{{ title }}</h4>
+  <label>Оценка<select name="rating" required>
+    <option value="" disabled selected>Выберите оценку</option>
+    {% for n in [5, 4, 3, 2, 1] %}<option value="{{ n }}">{{ n|stars }} — {{ n }}</option>{% endfor %}</select></label>
+  <label>Отзыв<textarea name="text" rows="3" maxlength="1000" required placeholder="Что понравилось или что можно улучшить"></textarea></label>
+  <button class="btn dark">Отправить отзыв</button></form>
+{% endmacro %}
+
+{% macro login_hint() %}
+<p class="mut"><small>Чтобы оставить отзыв, нужен аккаунт жителя.
+  {% if is_admin %}Вы вошли как администратор — выйдите и войдите как житель.{% else %}<a href="{{ url_for('auth.login') }}">Войдите</a>.{% endif %}</small></p>
+{% endmacro %}

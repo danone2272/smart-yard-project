@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Переписки{% endblock %}
+{% block content %}
+<h1>Переписки жителей и мастеров</h1><p class="sub">Режим просмотра: администратор читает диалоги, но не пишет в них ({{ items|length }})</p>
+<div class="card">
+  <table><tr><th>Заявка</th><th>Житель</th><th>Мастер</th><th>Сообщений</th><th>Последнее</th><th></th></tr>
+  {% for t in items %}<tr onclick="location='{{ url_for('admin.chat_view', rid=t.request_id, uid=t.resident_id) }}'">
+    <td><b>№ {{ '%04d' % t.request_id }}</b><br><small class="mut">{{ t.title }}</small></td><td>{{ t.resident }}</td><td>{{ t.master or '—' }}</td><td>{{ t.n }}</td>
+    <td>{{ t.last[:60] }}{{ '…' if t.last|length > 60 }}<br><small class="mut">{{ t.last_at }}</small></td>
+    <td><a class="lnk" href="{{ url_for('admin.chat_view', rid=t.request_id, uid=t.resident_id) }}">Читать ↗</a></td></tr>
+  {% else %}<tr><td colspan="6" class="mut">Переписок пока нет. Чат открывается, когда мастер принял вызов.</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

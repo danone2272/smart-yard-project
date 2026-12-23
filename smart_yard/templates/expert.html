@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}Экспертная оценка{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Экспертная оценка заявок</h1>
+  <p class="sub">Какую заявку выполнять первой? Эксперты оценивают заявки по критериям, система считает рейтинг и даёт рекомендации.</p></div>
+  <div class="acts"><a class="btn" href="{{ url_for('expert.history') }}">История</a>
+  <form method="post" action="{{ url_for('expert.calc') }}"><button class="btn dark">Рассчитать</button></form></div></div>
+{% for m in get_flashed_messages() %}<div class="report">{{ m }}</div>{% endfor %}
+<div class="two eq">
+  <div class="card"><h3 class="h">Проблема принятия решений</h3>
+    <p>В двор ежедневно поступают заявки жителей, а мастеров и времени ограниченное число. Сортировка только по дате или по приоритету, который указал житель,
+    не учитывает опасность, масштаб и стоимость работ. Нужно обоснованно выбрать, какие из {{ n_req }} активных заявок выполнять первыми и кого назначить.</p>
+    <p class="mut">Альтернативы — активные заявки (новые и в работе) из раздела «Заявки». Эксперты: {{ EXPERTS|length }}. Метод: AHP + балльная оценка + правила «ЕСЛИ–ТО».</p></div>
+  <div class="card"><h3 class="h">Критерии и веса (AHP)</h3>
+    <table><tr><th>Критерий</th><th>Тип</th><th>Вес</th></tr>
+    {% for c in CRITERIA %}<tr><td><b>{{ c[1] }}</b><br><small class="mut">{{ c[3] }}</small></td><td><small>{{ 'затратный' if c[2] == 'cost' else 'выгодный' }}</small></td>
+      <td><b>{{ '%.3f'|format(W.weights[loop.index0]) }}</b></td></tr>{% endfor %}</table>
+    <small class="mut">CR итоговой матрицы = {{ '%.3f'|format(W.agg_cr) }} (допустимо ≤ 0.10)</small><br>
+    <a class="lnk" href="{{ url_for('expert.weights') }}">Матрицы парных сравнений →</a></div>
+</div>
+<div class="card"><div class="row"><div><h3 class="h">Оценки экспертов</h3>
+  <p class="mut" style="margin:0">Выставлено баллов: <b>{{ filled }}</b> из {{ total_cells }} ({{ EXPERTS|length }} эксперта × {{ n_req }} заявок × {{ CRITERIA|length }} критерия).</p></div>
+  <div class="acts">{% for ex in EXPERTS %}<a class="btn soft-btn" href="{{ url_for('expert.scores', e=loop.index0) }}">Форма: Э{{ loop.index }}</a>{% endfor %}
+  <form method="post" action="{{ url_for('expert.demo') }}"><button class="btn lime-bg">Заполнить демо-оценками</button></form></div></div></div>
+{% if res %}<h2 style="margin:8px 0 12px">Последний результат <small class="mut">· <a href="{{ url_for('expert.view', sid=res.id) }}">открыть отдельно</a></small></h2>
+  {% include "_expert_result.html" %}
+{% else %}<div class="card"><p class="mut">Расчётов пока нет. Заполните оценки и нажмите «Рассчитать».</p></div>{% endif %}
+<div class="card"><h3 class="h">База правил «ЕСЛИ–ТО» ({{ RULES|length }})</h3>
+  <table><tr><th>Код</th><th>Правило</th></tr>{% for r in RULES %}<tr><td><b>{{ r.rule_id }}</b></td><td>{{ r.if_text }}, {{ r.then_text }}.</td></tr>{% endfor %}</table></div>
+{% endblock %}

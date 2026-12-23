@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Уведомления{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Уведомления</h1><p class="sub">События по вашим заявкам, вызовам и отчётам</p></div>
+  {% if items %}<form method="post" action="{{ url_for('notifications.clear') }}"><button class="btn soft-btn">Очистить список</button></form>{% endif %}</div>
+{% if kinds %}<div class="filters"><a class="btn {{ 'dark' if not kind else 'soft-btn' }}" href="{{ url_for('notifications.index') }}">Все ({{ total }})</a>
+  {% for k, icon, name, n in kinds %}<a class="btn {{ 'dark' if kind == k else 'soft-btn' }}" href="{{ url_for('notifications.index', kind=k) }}">{{ icon }} {{ name }} ({{ n }})</a>{% endfor %}</div>{% endif %}
+<div class="card">
+  {% for n in items %}<div class="thread"><div>{{ n.icon }} {% if not n.read %}<span class="tag high">Новое</span> {% endif %}
+      {% if n.link %}<a class="lnk" href="{{ n.link }}">{{ n.text }}</a>{% else %}{{ n.text }}{% endif %}<br><small class="mut">{{ n.created }}</small></div></div>
+  {% else %}<p class="mut">Уведомлений пока нет.</p>{% endfor %}
+</div>
+{% endblock %}
