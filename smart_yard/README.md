@@ -1,10 +1,18 @@
 # Умный двор (Flask)
-
-    pip install -r requirements.txt
-    python desktop.py  # десктопное окно (PySide6 + QtWebEngine), без браузера и localhost
-
+Инструкция по установке в Visual Studio Code:
+Откройте терминал и введите данные команды:
+1. git clone https://github.com/danone2272/smart-yard.git
+2. cd smart-yard
+3. cd smart_yard
+4. python -m venv .venv
+5. .\.venv\Scripts\Activate.ps1
+6. python -m pip install --upgrade pip
+7. pip install -r requirements.txt
+8. Далее уже можно открывать приложение: python desktop.py
+   
 Или двойной клик по `run_desktop.bat` (сам создаст .venv и поставит библиотеки).
-Сборка в .exe: `build_exe.bat` → `dist\SmartYard\SmartYard.exe` (база тогда хранится в %APPDATA%).
+Сборка в .exe: `build_exe.bat` → `dist\SmartYard\SmartYard.exe` (
+аза тогда хранится в %APPDATA%).
 Старый веб-режим остаётся: `python app.py` → http://127.0.0.1:5000
 
 Админка: /admin (логин `admin`, пароль `admin123`; меняются через переменные ADMIN_USER / ADMIN_PASS).
